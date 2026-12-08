@@ -1,504 +1,372 @@
 <!DOCTYPE html>
-<html lang="ko" class="dark">
+<html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>게임 NPC 행동 AI 시뮬레이터 (FSM & A*)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>잠입 실험실</title>
+    <meta name="description" content="경비의 시야와 소리를 관찰하며 잠입하는 NPC 행동 시뮬레이터">
     <style>
-        body {
-            font-family: 'Noto Sans KR', 'Inter', sans-serif;
-            background-color: #0f172a;
-            color: #f8fafc;
-            user-select: none;
-            overflow-x: hidden;
+        :root {
+            color-scheme: dark;
+            --bg: #101214;
+            --panel: #171a1d;
+            --field: #1d2125;
+            --border: #30353a;
+            --text: #eeefeb;
+            --muted: #a3abb0;
+            --accent: #d8ec9c;
+            --patrol: #a9dba0;
+            --search: #e9bd76;
+            --chase: #f29183;
+            --core: #a7d9ff;
+            --mono: ui-monospace, "Cascadia Mono", monospace;
+            font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
         }
-        /* 커스텀 스크롤바 */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; }
+        button, select, input { font: inherit; }
+        button, select { cursor: pointer; }
+        button, select {
+            min-height: 38px;
+            padding: 7px 12px;
+            color: var(--text);
+            background: var(--field);
+            border: 1px solid var(--border);
+            border-radius: 4px;
         }
-        ::-webkit-scrollbar-track {
-            background: #1e293b;
+        button:hover, select:hover { border-color: #7c8589; }
+        button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 3px;
         }
-        ::-webkit-scrollbar-thumb {
-            background: #475569;
-            border-radius: 3px;
+        .hidden { display: none !important; }
+        .primary { background: var(--accent); color: #18200e; border-color: var(--accent); font-weight: 750; }
+        .primary:hover { background: #e3f3b4; border-color: #e3f3b4; }
+        .small-action { min-height: 30px; padding: 4px 8px; font-size: 13px; }
+        .editor-action { background: transparent; }
+        .status-PATROL { --signal: var(--patrol); }
+        .status-SEARCH { --signal: var(--search); }
+        .status-CHASE { --signal: var(--chase); }
+
+        .site-header { border-bottom: 1px solid var(--border); }
+        .header-inner, .workspace { max-width: 1512px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 44px); }
+        .header-inner { min-height: 77px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-mark { width: 23px; height: 23px; border: 1px solid var(--accent); border-radius: 50%; position: relative; flex: none; }
+        .brand-mark::before, .brand-mark::after { content: ""; position: absolute; inset: 5px auto; left: 10px; width: 1px; background: var(--accent); }
+        .brand-mark::after { transform: rotate(90deg); }
+        h1, h2, h3, p, dl, dd { margin: 0; }
+        h1 { font-size: clamp(21px, 2.4vw, 27px); letter-spacing: -.055em; line-height: 1.2; }
+        .header-actions { display: flex; gap: 6px; flex-wrap: wrap; font-size: 14px; }
+        #btn-speed { font-family: var(--mono); }
+        #btn-play-pause[aria-pressed="true"] { color: var(--accent); border-color: #788953; }
+
+        .workspace { padding-block: 24px 34px; display: grid; grid-template-columns: minmax(0, 1fr) 306px; gap: 18px; align-items: start; }
+        .stage, .inspector { min-width: 0; }
+        .stage, .inspector { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; }
+        .stage-top, .stage-tools, .stage-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: 16px; row-gap: 10px; padding: 11px 13px; }
+        .stage-top { min-height: 66px; border-bottom: 1px solid var(--border); }
+        .stage-top h2 { font-size: 17px; letter-spacing: -.035em; white-space: nowrap; }
+        .hud, .hud div { display: flex; align-items: baseline; gap: 9px; }
+        .hud { column-gap: 18px; row-gap: 6px; flex-wrap: wrap; }
+        .hud dt { font-size: 13px; color: var(--muted); }
+        .hud dd { font: 650 14px var(--mono); white-space: nowrap; }
+        #hud-cores { color: var(--core); }
+        #hud-time { color: var(--accent); }
+        #hud-time.is-urgent { color: var(--chase); }
+        .stage-tools { justify-content: flex-start; border-bottom: 1px solid var(--border); background: #141719; }
+        .map-control { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+        .map-control select { max-width: 100%; }
+        .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+        .tool-btn { min-height: 34px; padding: 6px 9px; font-size: 13px; background: transparent; border-color: transparent; color: var(--muted); }
+        .tool-btn[aria-pressed="true"] { background: #292e23; border-color: #505d3f; color: var(--accent); }
+        #canvas-wrapper {
+            position: relative;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            height: clamp(431px, 58vh, 648px);
+            background: #14191e;
         }
-        /* 슬라이더 스타일링 */
-        input[type=range] {
-            -webkit-appearance: none;
-            background: transparent;
+        #simCanvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; }
+        #simCanvas:focus-visible { outline-offset: -3px; }
+        .board-status {
+            position: absolute; top: 12px; right: 12px; z-index: 1; pointer-events: none;
+            padding: 5px 9px; border: 1px solid #394349; border-radius: 3px;
+            color: var(--signal, var(--patrol)); background: #151a1dec; font-size: 13px; font-weight: 650;
         }
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            height: 16px;
-            width: 16px;
-            border-radius: 50%;
-            background: #38bdf8;
-            cursor: pointer;
-            margin-top: -6px;
-            box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+        .board-status::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; vertical-align: 2px; background: currentColor; }
+        .stage-bottom { border-top: 1px solid var(--border); justify-content: flex-start; padding-block: 12px; }
+        .legend, .bindings, .layers, .edit-actions { display: flex; flex-wrap: wrap; gap: 7px 14px; align-items: center; }
+        .legend { color: var(--muted); font-size: 13px; }
+        .legend span, .bindings span, .layers label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+        .legend i { width: 7px; height: 7px; border-radius: 50%; background: var(--marker); }
+        .legend .legend-core { border-radius: 0; transform: rotate(45deg); }
+        .legend .legend-exit { background: transparent; border: 1px dashed #a0aeb4; }
+        .bindings { color: var(--muted); font-size: 13px; }
+        kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 3px; background: #202429; color: var(--text); font: 12px var(--mono); }
+        #tool-hint { color: var(--muted); font-size: 13px; padding: 0 13px 12px; }
+        .stage-options { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 14px; padding: 10px 13px; border-top: 1px solid var(--border); }
+        .layers { color: var(--muted); font-size: 13px; }
+        .layers label { cursor: pointer; }
+        .layers input { width: 15px; height: 15px; margin: 0 2px 0 0; accent-color: var(--accent); }
+        .edit-actions { gap: 5px; }
+
+        .inspect-section { padding: 15px; }
+        .inspect-section + .inspect-section { border-top: 1px solid var(--border); }
+        .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; }
+        .section-head h2 { font-size: 16px; letter-spacing: -.03em; }
+        #npc-selector { width: 100%; font-size: 14px; }
+        .state-track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 13px; }
+        .fsm-node { color: var(--muted); font-size: 13px; padding: 6px 3px 5px; border-top: 2px solid var(--border); text-align: center; }
+        .fsm-node.is-current { color: var(--signal); border-color: var(--signal); background: #23282a; }
+        .reason { color: var(--text); font-size: 14px; line-height: 1.5; min-height: 40px; margin: 10px 0 7px; }
+        .sensor-stats > div { display: flex; justify-content: space-between; gap: 8px; padding-block: 5px; border-top: 1px solid #282d31; }
+        .sensor-stats dt, .sensor-stats dd { font-size: 13px; }
+        .sensor-stats dt { color: var(--muted); }
+        .sensor-stats dd { color: var(--text); }
+        #stat-los.is-positive { color: var(--chase); }
+        .sensors { display: grid; gap: 10px; }
+        .sensor { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; }
+        .sensor label { font-size: 14px; }
+        .sensor output { font: 12px var(--mono); color: var(--muted); align-self: center; }
+        .sensor input { grid-column: 1 / -1; width: 100%; margin: 0; height: 14px; accent-color: var(--accent); cursor: pointer; }
+        #ai-log { display: grid; gap: 0; max-height: 165px; overflow: auto; }
+        .log-entry { display: grid; grid-template-columns: 43px 1fr; gap: 7px; padding: 6px 0; border-bottom: 1px solid #292e32; font-size: 13px; line-height: 1.42; color: var(--signal, var(--muted)); }
+        .log-entry:last-child { border-bottom: 0; }
+        .log-entry time { font: 12px/1.5 var(--mono); color: var(--muted); }
+
+        .mission-overlay { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; padding: 20px clamp(20px, 5vw, 56px); background: linear-gradient(90deg, #13171af7 0%, #13171aec 38%, #13171a72 78%, #13171a28 100%); overflow: auto; }
+        .mission-copy { width: min(100%, 405px); margin-block: auto; }
+        .mission-copy h2 { font-size: clamp(34px, 5vw, 57px); font-weight: 760; letter-spacing: -.075em; line-height: 1.09; margin-bottom: 12px; }
+        .mission-copy p { color: #bec5c9; line-height: 1.6; font-size: 15px; max-width: 38ch; }
+        .mission-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 23px; }
+        .mission-form label { display: grid; gap: 6px; color: #c9cfcf; font-size: 13px; min-width: 0; }
+        .mission-form select { width: 100%; height: 41px; }
+        .mission-form .primary { grid-column: 1 / -1; min-height: 43px; margin-top: 4px; text-align: left; padding-inline: 14px; }
+        .results-overlay { justify-content: center; background: #101315d9; }
+        .results-overlay .mission-copy { padding: clamp(15px, 3vw, 26px); background: var(--panel); border: 1px solid var(--border); border-top: 2px solid var(--signal); border-radius: 4px; }
+        .results-overlay h2 { font-size: clamp(27px, 4vw, 38px); color: var(--signal); }
+        .results-overlay .primary { width: 100%; margin-top: 16px; }
+        .mission-results { margin-top: 14px; display: grid; gap: 0; }
+        .mission-results div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 14px; }
+        .mission-results dt { color: var(--muted); }
+        .mission-results dd { font-family: var(--mono); }
+        #clear-score { color: var(--accent); }
+
+        .dialog { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; padding: 16px; background: #0b0d0ee0; }
+        .dialog-content { width: min(100%, 550px); max-height: 85vh; overflow: auto; border: 1px solid var(--border); border-radius: 5px; background: var(--panel); padding: clamp(16px, 4vw, 25px); }
+        .dialog-content h2 { font-size: 22px; letter-spacing: -.04em; }
+        .dialog-content section { padding: 13px 0; border-top: 1px solid var(--border); }
+        .dialog-content h3 { font-size: 15px; margin-bottom: 5px; }
+        .dialog-content p { font-size: 14px; color: var(--muted); line-height: 1.65; }
+        .dialog-content .primary { margin-top: 8px; }
+
+        @media (max-width: 1040px) {
+            .workspace { grid-template-columns: minmax(0, 1fr) 278px; gap: 13px; }
+            .stage-top, .stage-tools, .stage-bottom, .stage-options { padding-inline: 10px; }
         }
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%;
-            height: 4px;
-            cursor: pointer;
-            background: #334155;
-            border-radius: 2px;
+        @media (max-width: 790px) {
+            .workspace { grid-template-columns: 1fr; padding-top: 14px; }
+            .inspector { display: grid; grid-template-columns: 1fr 1fr; }
+            .inspect-section + .inspect-section { border-top: 0; border-left: 1px solid var(--border); }
+            .inspect-section:last-child { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--border); }
+            #canvas-wrapper { height: clamp(355px, 58vw, 455px); }
         }
-        canvas {
-            touch-action: none;
-        }
-        .fsm-node {
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        @media (max-width: 520px) {
+            .header-inner { min-height: 0; padding-block: 12px; align-items: flex-start; flex-direction: column; gap: 10px; }
+            .header-actions { font-size: 13px; }
+            .stage-top { align-items: flex-start; }
+            .stage-top h2 { flex-basis: 100%; }
+            .hud { column-gap: 10px; }
+            .hud div { gap: 4px; }
+            .tool-group { gap: 2px; }
+            .tool-btn { padding-inline: 5px; }
+            .inspector { display: block; }
+            .inspect-section + .inspect-section { border-left: 0; border-top: 1px solid var(--border); }
+            .mission-overlay { background: linear-gradient(90deg, #13171af7, #13171abf); }
+            .results-overlay { background: #101315dd; }
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-    <!-- 상단 헤더 -->
-    <header class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20 backdrop-blur">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                </svg>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <h1>잠입 실험실</h1>
             </div>
-            <div>
-                <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
-                    <span class="text-sky-400">STEALTH AI LAB</span> : NPC 행동 AI 잠입 시뮬레이터
-                    <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">FSM + A* + Raycast</span>
-                </h1>
-                <p class="text-xs text-slate-400 hidden sm:block">보안 연구실 잠입 액션 플레이 & 실시간 NPC AI 의사결정·경로 탐색 분석</p>
+            <div class="header-actions" aria-label="시뮬레이션 조작">
+                <button id="btn-info" type="button">AI 원리</button>
+                <button id="btn-play-pause" type="button" aria-pressed="false"><span id="play-icon">일시정지</span></button>
+                <button id="btn-speed" type="button" aria-label="재생 속도 1.0배">1.0×</button>
+                <button id="btn-reset" type="button">시작 화면</button>
             </div>
-        </div>
-
-        <div class="flex items-center gap-2">
-            <!-- 게임 상태 HUD (상단 바 통합) -->
-            <div class="hidden md:flex items-center gap-3 bg-slate-950/90 border border-slate-800 px-3 py-1 rounded-lg text-xs mr-1">
-                <div class="flex items-center gap-1.5">
-                    <span class="text-slate-400">코어:</span>
-                    <span id="hud-cores" class="font-bold text-cyan-400">0 / 3</span>
-                </div>
-                <div class="h-3 w-[1px] bg-slate-800"></div>
-                <div class="flex items-center gap-1.5">
-                    <span class="text-slate-400">돌멩이:</span>
-                    <span id="hud-decoys" class="font-bold text-amber-400">3</span>
-                </div>
-                <div class="h-3 w-[1px] bg-slate-800"></div>
-                <div class="flex items-center gap-1.5">
-                    <span class="text-slate-400">제한시간:</span>
-                    <span id="hud-time" class="font-mono font-bold text-emerald-400">02:00</span>
-                </div>
-            </div>
-
-            <button id="btn-info" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5">
-                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                AI 원리
-            </button>
-            <div class="h-5 w-[1px] bg-slate-700 mx-0.5"></div>
-            <button id="btn-play-pause" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow transition flex items-center gap-1.5">
-                <span id="play-icon">⏸ 일시정지</span>
-            </button>
-            <button id="btn-speed" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs font-bold border border-slate-700 transition">
-                1.0x
-            </button>
-            <button id="btn-reset" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/50 text-slate-300 hover:text-rose-200 text-xs font-medium border border-slate-700 transition">
-                타이틀로
-            </button>
         </div>
     </header>
 
-    <!-- 메인 레이아웃 -->
-    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
-        
-        <!-- 좌측/중앙: 2D 시뮬레이션 캔버스 영역 -->
-        <div class="flex-1 flex flex-col p-3 sm:p-4 gap-3 min-w-0">
-            
-            <!-- 상단 툴바 (상호작용 모드 및 프리셋 맵) -->
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
-                <!-- 마우스 도구 선택 -->
-                <div class="flex flex-wrap items-center gap-1.5" id="tool-selector">
-                    <span class="text-xs font-semibold text-slate-400 mr-1 px-1">액션/도구:</span>
-                    <button data-tool="decoy" class="tool-btn active px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white shadow transition flex items-center gap-1.5">
-                        <span>🪨</span> 돌멩이 투척 (유인)
-                    </button>
-                    <button data-tool="wall" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-1.5">
-                        <span>🧱</span> 장애물 편집
-                    </button>
-                    <button data-tool="waypoint" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-1.5">
-                        <span>🚩</span> 순찰 지점 추가
-                    </button>
-                    <button data-tool="player" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-1.5">
-                        <span>🎯</span> 플레이어 텔레포트
-                    </button>
-                </div>
-
-                <!-- 프리셋 맵 및 관찰 대상 NPC 선택 -->
-                <div class="flex items-center gap-2">
-                    <select id="npc-selector" class="bg-slate-800 border border-slate-700 text-amber-300 text-xs font-semibold rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500">
-                        <option value="0">관찰 대상: 경비 #1 (Alpha)</option>
-                        <option value="1">관찰 대상: 경비 #2 (Beta)</option>
-                        <option value="2">관찰 대상: 경비 #3 (Gamma)</option>
+    <main class="workspace">
+        <section class="stage" aria-labelledby="stage-title">
+            <div class="stage-top">
+                <h2 id="stage-title">작전 지도</h2>
+                <dl class="hud">
+                    <div><dt>회수한 코어</dt><dd id="hud-cores">0 / 3</dd></div>
+                    <div><dt>돌멩이</dt><dd id="hud-decoys">3</dd></div>
+                    <div><dt>남은 시간</dt><dd id="hud-time">02:00</dd></div>
+                </dl>
+            </div>
+            <div class="stage-tools">
+                <label class="map-control" for="map-preset">구역
+                    <select id="map-preset">
+                        <option value="lab">보안 연구실</option>
+                        <option value="vault">중앙 금고동</option>
+                        <option value="courtyard">통제 광장</option>
                     </select>
-                    <select id="map-preset" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-500">
-                        <option value="lab">보안 연구실 (3인 경비)</option>
-                        <option value="vault">중앙 금고동 (미로형)</option>
-                        <option value="courtyard">중앙 통제 광장</option>
-                    </select>
+                </label>
+                <div id="tool-selector" class="tool-group" role="group" aria-label="지도 도구">
+                    <button type="button" data-tool="decoy" class="tool-btn" aria-pressed="true">돌멩이 투척</button>
+                    <button type="button" data-tool="wall" class="tool-btn" aria-pressed="false">장애물 편집</button>
+                    <button type="button" data-tool="waypoint" class="tool-btn" aria-pressed="false">순찰 지점 추가</button>
+                    <button type="button" data-tool="player" class="tool-btn" aria-pressed="false">위치 옮기기</button>
                 </div>
             </div>
 
-            <!-- 캔버스 컨테이너 -->
-            <div id="canvas-wrapper" class="relative flex-1 min-h-[400px] sm:min-h-[500px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden shadow-2xl flex items-center justify-center">
-                <canvas id="simCanvas" tabindex="0" aria-label="NPC 잠입 시뮬레이션 맵"></canvas>
+            <div id="canvas-wrapper">
+                <canvas id="simCanvas" tabindex="0" aria-label="NPC 잠입 시뮬레이션 맵" aria-describedby="map-controls"></canvas>
+                <span id="stealth-status-pill" class="board-status status-PATROL">미발각</span>
 
-                <!-- 좌측 상단: 조작 안내 및 상태 오버레이 -->
-                <div class="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-sm border border-slate-800/90 rounded-lg px-3 py-2 text-[11px] text-slate-300 pointer-events-none space-y-1 shadow-lg">
-                    <div class="font-semibold text-sky-400 flex items-center gap-1.5">
-                        <span>🎮 잠입 조작 가이드</span>
-                        <span id="stealth-status-pill" class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">은신 양호</span>
-                    </div>
-                    <div>• <span class="text-white font-medium">WASD / 방향키</span> : 걷기 (무소음 이동)</div>
-                    <div>• <span class="text-amber-300 font-medium">Shift + 이동</span> : 달리기 (발소리 파동 발생!)</div>
-                    <div id="tool-hint">• <span class="text-cyan-300 font-medium">클릭 / Space</span> : 돌멩이 투척으로 경비 유인</div>
-                </div>
-
-                <!-- 우측 하단: 범례 (Legend) -->
-                <div class="absolute bottom-3 right-3 bg-slate-900/85 backdrop-blur-sm border border-slate-800/80 rounded-lg px-3 py-2 text-[11px] text-slate-300 pointer-events-none flex flex-wrap gap-3">
-                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow shadow-cyan-400 inline-block"></span> 데이터 코어</div>
-                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> 탈출구</div>
-                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> 순찰</div>
-                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> 수색</div>
-                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> 추적</div>
-                </div>
-
-                <!-- 1. 게임 시작 화면 오버레이 (TITLE OVERLAY) -->
-                <div id="overlay-start" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md z-30 flex flex-col items-center justify-center p-6 text-center">
-                    <div class="max-w-lg w-full bg-slate-900/95 border border-slate-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-semibold">
-                            <span>🛡️ GAME AI STEALTH SIMULATION</span>
-                        </div>
-                        <div>
-                            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                                PROJECT : <span class="text-sky-400">SHADOW PROTOCOL</span>
-                            </h2>
-                            <p class="text-xs sm:text-sm text-slate-400 mt-1.5">
-                                유한 상태 머신(FSM)과 A* 경로 탐색으로 움직이는 보안 AI의 시야와 청각을 피해 <span class="text-cyan-400 font-semibold">데이터 코어 3개</span>를 탈취하세요!
-                            </p>
-                        </div>
-
-                        <!-- 조작법 카드 -->
-                        <div class="grid grid-cols-3 gap-2 text-left bg-slate-950/80 p-3 rounded-xl border border-slate-800 text-xs">
-                            <div class="p-2 rounded-lg bg-slate-900/90">
-                                <div class="text-sky-400 font-bold mb-0.5">WASD / 방향키</div>
-                                <div class="text-slate-400 text-[11px]">조용히 걷기 (발소리 없음)</div>
-                            </div>
-                            <div class="p-2 rounded-lg bg-slate-900/90">
-                                <div class="text-amber-400 font-bold mb-0.5">Shift + 이동</div>
-                                <div class="text-slate-400 text-[11px]">빠르게 달리기 (소음 발생)</div>
-                            </div>
-                            <div class="p-2 rounded-lg bg-slate-900/90">
-                                <div class="text-indigo-400 font-bold mb-0.5">클릭 / Space</div>
-                                <div class="text-slate-400 text-[11px]">돌멩이 투척 (경비 유인)</div>
-                            </div>
-                        </div>
-
-                        <!-- 난이도 및 맵 선택 -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-400 mb-1">스테이지 맵 선택</label>
-                                <select id="start-map-select" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2.5 focus:outline-none focus:border-sky-500">
-                                    <option value="lab">보안 연구실 (표준 난이도)</option>
-                                    <option value="vault">중앙 금고동 (복잡한 엄폐물)</option>
-                                    <option value="courtyard">중앙 통제 광장 (넓은 시야)</option>
+                <div id="overlay-start" class="mission-overlay">
+                    <div class="mission-copy">
+                        <h2>잠입 작전</h2>
+                        <p>코어 3개를 회수하고 경비를 피해 탈출하세요.</p>
+                        <div class="mission-form">
+                            <label for="start-map-select">구역
+                                <select id="start-map-select">
+                                    <option value="lab">보안 연구실</option>
+                                    <option value="vault">중앙 금고동</option>
+                                    <option value="courtyard">통제 광장</option>
                                 </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-400 mb-1">AI 경계 난이도</label>
-                                <select id="start-diff-select" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2.5 focus:outline-none focus:border-sky-500">
-                                    <option value="normal" selected>보통 (경비 3명 / 표준 시야)</option>
-                                    <option value="easy">쉬움 (경비 2명 / 좁은 시야)</option>
-                                    <option value="hard">어려움 (경비 3명 / 예민한 감각)</option>
+                            </label>
+                            <label for="start-diff-select">난이도
+                                <select id="start-diff-select">
+                                    <option value="normal" selected>보통</option>
+                                    <option value="easy">쉬움</option>
+                                    <option value="hard">어려움</option>
                                 </select>
-                            </div>
+                            </label>
+                            <button id="btn-start-game" class="primary" type="button">임무 시작</button>
                         </div>
-
-                        <button id="btn-start-game" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/30 transition transform active:scale-[0.99]">
-                            🚀 잠입 임무 시작 (START MISSION)
-                        </button>
                     </div>
                 </div>
 
-                <!-- 2. 게임 오버 화면 오버레이 (GAME OVER OVERLAY) -->
-                <div id="overlay-gameover" class="hidden absolute inset-0 bg-rose-950/85 backdrop-blur-md z-30 flex flex-col items-center justify-center p-6 text-center">
-                    <div class="max-w-md w-full bg-slate-900/95 border border-rose-500/50 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
-                        <div class="w-14 h-14 rounded-full bg-rose-500/20 border border-rose-500/40 flex items-center justify-center mx-auto text-2xl">
-                            🚨
-                        </div>
-                        <div>
-                            <h2 class="text-2xl font-extrabold text-rose-400 tracking-tight">MISSION FAILED (임무 실패)</h2>
-                            <p id="gameover-reason" class="text-xs sm:text-sm text-slate-300 mt-1">경비 AI에게 발각되어 체포되었습니다.</p>
-                        </div>
-
-                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 grid grid-cols-3 gap-2 text-center">
-                            <div>
-                                <div class="text-[11px] text-slate-400">생존 시간</div>
-                                <div id="go-time" class="text-sm font-bold text-white font-mono mt-0.5">00:00</div>
-                            </div>
-                            <div>
-                                <div class="text-[11px] text-slate-400">발각 횟수</div>
-                                <div id="go-detected" class="text-sm font-bold text-rose-400 font-mono mt-0.5">0 회</div>
-                            </div>
-                            <div>
-                                <div class="text-[11px] text-slate-400">획득 코어</div>
-                                <div id="go-cores" class="text-sm font-bold text-cyan-400 font-mono mt-0.5">0 / 3</div>
-                            </div>
-                        </div>
-
-                        <button id="btn-retry-gameover" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-600/30 transition">
-                            🔄 다시 도전하기 (RETRY)
-                        </button>
+                <div id="overlay-gameover" class="mission-overlay results-overlay status-CHASE hidden">
+                    <div class="mission-copy">
+                        <h2>임무 실패</h2>
+                        <p id="gameover-reason">경비에게 붙잡혔습니다.</p>
+                        <dl class="mission-results">
+                            <div><dt>경과 시간</dt><dd id="go-time">00:00</dd></div>
+                            <div><dt>발각 횟수</dt><dd id="go-detected">0회</dd></div>
+                            <div><dt>회수한 코어</dt><dd id="go-cores">0 / 3</dd></div>
+                        </dl>
+                        <button id="btn-retry-gameover" type="button" class="primary">다시 시작</button>
                     </div>
                 </div>
 
-                <!-- 3. 스테이지 클리어 화면 오버레이 (STAGE CLEAR OVERLAY) -->
-                <div id="overlay-clear" class="hidden absolute inset-0 bg-emerald-950/85 backdrop-blur-md z-30 flex flex-col items-center justify-center p-6 text-center">
-                    <div class="max-w-md w-full bg-slate-900/95 border border-emerald-500/50 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
-                        <div class="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center mx-auto text-2xl">
-                            🏆
-                        </div>
-                        <div>
-                            <h2 class="text-2xl font-extrabold text-emerald-400 tracking-tight">MISSION ACCOMPLISHED!</h2>
-                            <p class="text-xs sm:text-sm text-slate-300 mt-1">모든 데이터 코어를 회수하고 보안 시설을 탈출했습니다.</p>
-                        </div>
-
-                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-3">
-                            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-                                <span class="text-xs text-slate-400">최종 잠입 점수</span>
-                                <span id="clear-score" class="text-xl font-extrabold text-amber-400 font-mono">1,500 PTS</span>
-                            </div>
-                            <div class="grid grid-cols-3 gap-2 text-center pt-1">
-                                <div>
-                                    <div class="text-[11px] text-slate-400">클리어 시간</div>
-                                    <div id="clear-time" class="text-sm font-bold text-white font-mono mt-0.5">00:00</div>
-                                </div>
-                                <div>
-                                    <div class="text-[11px] text-slate-400">발각 횟수</div>
-                                    <div id="clear-detected" class="text-sm font-bold text-emerald-400 font-mono mt-0.5">0 회</div>
-                                </div>
-                                <div>
-                                    <div class="text-[11px] text-slate-400">남은 돌멩이</div>
-                                    <div id="clear-decoys" class="text-sm font-bold text-sky-400 font-mono mt-0.5">3 개</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <button id="btn-retry-clear" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 transition">
-                            🎮 다음 작전 수행 (PLAY AGAIN)
-                        </button>
+                <div id="overlay-clear" class="mission-overlay results-overlay status-PATROL hidden">
+                    <div class="mission-copy">
+                        <h2>탈출 성공</h2>
+                        <dl class="mission-results">
+                            <div><dt>점수</dt><dd id="clear-score">0점</dd></div>
+                            <div><dt>경과 시간</dt><dd id="clear-time">00:00</dd></div>
+                            <div><dt>발각 횟수</dt><dd id="clear-detected">0회</dd></div>
+                            <div><dt>남은 돌멩이</dt><dd id="clear-decoys">3개</dd></div>
+                        </dl>
+                        <button id="btn-retry-clear" type="button" class="primary">다시 시작</button>
                     </div>
                 </div>
             </div>
 
-            <!-- 하단: 시각화 레이어 토글 바 -->
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-4 text-xs">
-                    <span class="font-semibold text-slate-400">AI 시각화 레이어:</span>
-                    <label class="flex items-center gap-1.5 cursor-pointer">
-                        <input type="checkbox" id="vis-fov" checked class="rounded text-indigo-500 bg-slate-800 border-slate-600 focus:ring-0">
-                        <span>시야각(FOV) 및 광선 추적</span>
-                    </label>
-                    <label class="flex items-center gap-1.5 cursor-pointer">
-                        <input type="checkbox" id="vis-hearing" checked class="rounded text-indigo-500 bg-slate-800 border-slate-600 focus:ring-0">
-                        <span>청각 감지 반경</span>
-                    </label>
-                    <label class="flex items-center gap-1.5 cursor-pointer">
-                        <input type="checkbox" id="vis-path" checked class="rounded text-indigo-500 bg-slate-800 border-slate-600 focus:ring-0">
-                        <span>A* 최적 경로</span>
-                    </label>
-                    <label class="flex items-center gap-1.5 cursor-pointer">
-                        <input type="checkbox" id="vis-astar-grid" class="rounded text-indigo-500 bg-slate-800 border-slate-600 focus:ring-0">
-                        <span>A* 탐색 노드 (Open/Closed)</span>
-                    </label>
+            <div class="stage-bottom">
+                <div class="legend" aria-label="지도 범례">
+                    <span><i class="legend-core" style="--marker:var(--core)"></i>코어</span>
+                    <span><i class="legend-exit"></i>탈출구</span>
+                    <span><i style="--marker:var(--patrol)"></i>순찰</span>
+                    <span><i style="--marker:var(--search)"></i>수색</span>
+                    <span><i style="--marker:var(--chase)"></i>추적</span>
                 </div>
-                <div class="flex items-center gap-3">
-                    <button id="btn-refill-decoys" class="text-xs text-sky-400 hover:text-sky-300 transition">
-                        + 돌멩이 보충
-                    </button>
-                    <button id="btn-clear-waypoints" class="text-xs text-slate-400 hover:text-amber-400 transition underline">
-                        순찰 지점 초기화
-                    </button>
+                <div class="bindings" id="map-controls">
+                    <span><kbd>WASD</kbd> 또는 방향키 이동</span>
+                    <span><kbd>Shift</kbd> + 이동 달리기</span>
+                    <span><kbd>Space</kbd> 투척</span>
                 </div>
             </div>
-        </div>
-
-        <!-- 우측: FSM 상태 모니터 & AI 설정 제어판 -->
-        <aside class="w-full lg:w-96 bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 p-4 flex flex-col gap-4 overflow-y-auto">
-            
-            <!-- 1. 실시간 FSM 상태 전이 다이어그램 -->
-            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
-                        FSM 모니터 (<span id="selected-npc-label" class="text-amber-300">경비 #1</span>)
-                    </h2>
-                    <span id="npc-state-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                        순찰 (PATROL)
-                    </span>
+            <p id="tool-hint">지도에서 투척할 위치를 클릭하세요.</p>
+            <div class="stage-options">
+                <div class="layers" role="group" aria-label="지도 표시">
+                    <label><input type="checkbox" id="vis-fov" checked>시야</label>
+                    <label><input type="checkbox" id="vis-hearing" checked>청각</label>
+                    <label><input type="checkbox" id="vis-path" checked>이동 경로</label>
+                    <label><input type="checkbox" id="vis-astar-grid">A* 탐색 노드</label>
                 </div>
-
-                <!-- 상태 다이어그램 시각화 -->
-                <div class="grid grid-cols-3 gap-2 text-center my-2 relative">
-                    <div id="fsm-box-PATROL" class="fsm-node p-2.5 rounded-lg border-2 border-emerald-500 bg-emerald-500/15 text-emerald-300 shadow-lg shadow-emerald-500/10">
-                        <div class="text-base mb-0.5">🛡️</div>
-                        <div class="text-xs font-bold">순찰</div>
-                        <div class="text-[10px] opacity-75">Patrol</div>
-                    </div>
-                    <div id="fsm-box-SEARCH" class="fsm-node p-2.5 rounded-lg border border-slate-700 bg-slate-800/50 text-slate-400">
-                        <div class="text-base mb-0.5">🔍</div>
-                        <div class="text-xs font-bold">경계/수색</div>
-                        <div class="text-[10px] opacity-75">Search</div>
-                    </div>
-                    <div id="fsm-box-CHASE" class="fsm-node p-2.5 rounded-lg border border-slate-700 bg-slate-800/50 text-slate-400">
-                        <div class="text-base mb-0.5">🚨</div>
-                        <div class="text-xs font-bold">추적</div>
-                        <div class="text-[10px] opacity-75">Chase</div>
-                    </div>
-                </div>
-
-                <!-- 상태 전이 사유 및 실시간 센서 데이터 -->
-                <div class="mt-3 pt-2.5 border-t border-slate-800/80 space-y-1.5 text-xs">
-                    <div class="flex justify-between">
-                        <span class="text-slate-400">현재 판단 근거:</span>
-                        <span id="stat-reason" class="font-medium text-slate-200 text-right">지정된 순찰 경로 이동 중</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-400">타겟까지 거리:</span>
-                        <span id="stat-dist" class="font-mono text-sky-400">0 px</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-400">시야 포착 여부 (LOS):</span>
-                        <span id="stat-los" class="font-semibold text-slate-400">미감지 (False)</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-400">남은 수색 시간:</span>
-                        <span id="stat-timer" class="font-mono text-amber-400">-</span>
-                    </div>
+                <div class="edit-actions">
+                    <button id="btn-refill-decoys" class="small-action editor-action" type="button">돌멩이 보충</button>
+                    <button id="btn-clear-waypoints" class="small-action editor-action" type="button">순찰 지점 초기화</button>
                 </div>
             </div>
+        </section>
 
-            <!-- 2. NPC AI 파라미터 실험 설정 -->
-            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 space-y-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">NPC 감각 및 행동 파라미터</h2>
-                    <button id="btn-default-params" class="text-[11px] text-indigo-400 hover:text-indigo-300">기본값 복원</button>
+        <aside class="inspector" aria-label="경비 관찰 및 설정">
+            <section class="inspect-section" aria-labelledby="observe-title">
+                <div class="section-head"><h2 id="observe-title">경비 관찰</h2></div>
+                <select id="npc-selector" aria-label="관찰 대상 경비"></select>
+                <div class="state-track" aria-label="가능한 경비 상태">
+                    <div id="fsm-box-PATROL" class="fsm-node status-PATROL is-current" aria-current="true">순찰</div>
+                    <div id="fsm-box-SEARCH" class="fsm-node status-SEARCH">수색</div>
+                    <div id="fsm-box-CHASE" class="fsm-node status-CHASE">추적</div>
                 </div>
-
-                <!-- 시야 거리 -->
-                <div class="space-y-1">
-                    <div class="flex justify-between text-xs">
-                        <label for="param-vision-dist" class="text-slate-300 font-medium">시야 거리 (Vision Range)</label>
-                        <span id="val-vision-dist" class="font-mono text-sky-400 font-semibold">210 px</span>
-                    </div>
-                    <input type="range" id="param-vision-dist" min="80" max="400" value="210" class="w-full">
+                <p id="stat-reason" class="reason">지정된 순찰 경로를 따라 이동합니다.</p>
+                <dl class="sensor-stats">
+                    <div><dt>플레이어와 거리</dt><dd id="stat-dist">—</dd></div>
+                    <div><dt>시야 판정</dt><dd id="stat-los">미감지</dd></div>
+                    <div><dt>남은 수색 시간</dt><dd id="stat-timer">—</dd></div>
+                </dl>
+            </section>
+            <section class="inspect-section" aria-labelledby="settings-title">
+                <div class="section-head">
+                    <h2 id="settings-title">경비 설정</h2>
+                    <button id="btn-default-params" type="button" class="small-action editor-action">기본값 복원</button>
                 </div>
-
-                <!-- 시야각 -->
-                <div class="space-y-1">
-                    <div class="flex justify-between text-xs">
-                        <label for="param-fov" class="text-slate-300 font-medium">시야각 (FOV Angle)</label>
-                        <span id="val-fov" class="font-mono text-sky-400 font-semibold">75°</span>
-                    </div>
-                    <input type="range" id="param-fov" min="20" max="180" value="75" class="w-full">
+                <div class="sensors">
+                    <div class="sensor"><label for="param-vision-dist">시야 거리</label><output id="val-vision-dist" for="param-vision-dist">200 px</output><input id="param-vision-dist" type="range" min="80" max="400" value="200"></div>
+                    <div class="sensor"><label for="param-fov">시야각</label><output id="val-fov" for="param-fov">75°</output><input id="param-fov" type="range" min="20" max="180" value="75"></div>
+                    <div class="sensor"><label for="param-hearing">청각 반경</label><output id="val-hearing" for="param-hearing">130 px</output><input id="param-hearing" type="range" min="40" max="280" value="130"></div>
+                    <div class="sensor"><label for="param-speed">이동 속도</label><output id="val-speed" for="param-speed">105 px/s</output><input id="param-speed" type="range" min="50" max="220" value="105"></div>
+                    <div class="sensor"><label for="param-search-time">수색 시간</label><output id="val-search-time" for="param-search-time">4.0초</output><input id="param-search-time" type="range" min="1" max="10" step="0.5" value="4"></div>
                 </div>
-
-                <!-- 청각 반경 -->
-                <div class="space-y-1">
-                    <div class="flex justify-between text-xs">
-                        <label for="param-hearing" class="text-slate-300 font-medium">청각 감지 반경 (Hearing)</label>
-                        <span id="val-hearing" class="font-mono text-sky-400 font-semibold">130 px</span>
-                    </div>
-                    <input type="range" id="param-hearing" min="40" max="280" value="130" class="w-full">
+            </section>
+            <section class="inspect-section" aria-labelledby="log-title">
+                <div class="section-head">
+                    <h2 id="log-title">행동 기록</h2>
+                    <button id="btn-clear-log" type="button" class="small-action editor-action">지우기</button>
                 </div>
-
-                <!-- 이동 속도 -->
-                <div class="space-y-1">
-                    <div class="flex justify-between text-xs">
-                        <label for="param-speed" class="text-slate-300 font-medium">기본 이동 속도 (Speed)</label>
-                        <span id="val-speed" class="font-mono text-sky-400 font-semibold">110 px/s</span>
-                    </div>
-                    <input type="range" id="param-speed" min="50" max="220" value="110" class="w-full">
-                    <p class="text-[10px] text-slate-500">* 추적 상태에서는 기본 속도의 1.45배로 가속됩니다.</p>
-                </div>
-
-                <!-- 수색 지속 시간 -->
-                <div class="space-y-1">
-                    <div class="flex justify-between text-xs">
-                        <label for="param-search-time" class="text-slate-300 font-medium">수색 지속 시간 (Search Time)</label>
-                        <span id="val-search-time" class="font-mono text-sky-400 font-semibold">4.0 초</span>
-                    </div>
-                    <input type="range" id="param-search-time" min="1" max="10" step="0.5" value="4.0" class="w-full">
-                </div>
-            </div>
-
-            <!-- 3. 행동 변화 로그 (실험 기록) -->
-            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 flex-1 flex flex-col min-h-[140px]">
-                <div class="flex items-center justify-between mb-2">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">실시간 AI 상태 전이 로그</h2>
-                    <button id="btn-clear-log" class="text-[11px] text-slate-500 hover:text-slate-300">지우기</button>
-                </div>
-                <div id="ai-log" class="flex-1 overflow-y-auto space-y-1.5 text-[11px] font-mono pr-1 max-h-40">
-                    <!-- 로그 항목이 동적으로 추가됨 -->
-                </div>
-            </div>
-
+                <div id="ai-log"></div>
+            </section>
         </aside>
     </main>
 
-    <!-- 알고리즘 원리 설명 모달 (발표 및 학습용) -->
-    <div id="info-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                    🧠 게임 NPC AI 핵심 알고리즘 작동 원리
-                </h3>
-                <button id="btn-close-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">✕</button>
+    <div id="info-modal" class="dialog hidden" role="dialog" aria-modal="true" aria-labelledby="info-title">
+        <div class="dialog-content">
+            <div class="section-head">
+                <h2 id="info-title">경비 AI 작동 원리</h2>
+                <button id="btn-close-modal" type="button" class="small-action">닫기</button>
             </div>
-            
-            <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
-                <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60">
-                    <h4 class="font-bold text-emerald-400 mb-1">1. 유한 상태 머신 (FSM: Finite State Machine)</h4>
-                    <p class="text-xs text-slate-300">
-                        NPC가 가질 수 있는 행동을 유한한 상태(<strong>순찰 → 추적 → 수색</strong>)로 정의하고, 외부 자극(시야 포착, 소음 발생, 시간 초과)이라는 <strong>전이 조건(Transition)</strong>에 따라 행동을 전환하는 의사결정 구조입니다.
-                    </p>
-                </div>
-
-                <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60">
-                    <h4 class="font-bold text-sky-400 mb-1">2. 시야각(FOV) 판정 & 광선 추적(Raycasting)</h4>
-                    <p class="text-xs text-slate-300">
-                        단순히 거리만 가까운 것이 아니라, NPC의 정면 벡터와 플레이어 방향 벡터 사이의 <strong>내적(Dot Product)</strong>을 계산해 시야각(FOV) 안에 있는지 판별합니다. 이후 장애물(벽)에 시야가 가려지는지 확인하기 위해 <strong>광선 투사(Raycast)</strong>로 가시선(Line of Sight)을 검사합니다.
-                    </p>
-                </div>
-
-                <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60">
-                    <h4 class="font-bold text-indigo-400 mb-1">3. A* (A-Star) 경로 탐색 알고리즘</h4>
-                    <p class="text-xs text-slate-300">
-                        맵을 격자(Grid) 노드로 나누고, 출발지부터 현재 노드까지의 실제 비용 <strong>G(n)</strong>과 목표지점까지의 추정 비용(맨해튼/유클리드 거리) <strong>H(n)</strong>을 합산한 <strong>F(n) = G(n) + H(n)</strong>이 최소가 되는 경로를 찾아 장애물을 지능적으로 우회합니다.
-                    </p>
-                </div>
-            </div>
-
-            <div class="pt-2 flex justify-end">
-                <button id="btn-confirm-modal" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">
-                    시뮬레이터로 돌아가기
-                </button>
-            </div>
+            <section><h3>상태 전환</h3><p>경비는 평소에 순찰합니다. 플레이어를 보면 추적하고, 시야를 놓치거나 소리를 들으면 해당 위치를 수색합니다.</p></section>
+            <section><h3>시야 판정</h3><p>거리와 각도 조건에 들어온 플레이어에게 광선을 쏴 사이에 벽이 있는지 확인합니다.</p></section>
+            <section><h3>A* 경로 탐색</h3><p>지금까지 이동한 비용과 목표까지의 예상 비용을 더해 탐색 순서를 정합니다. 이 지도에서는 대각선 이동도 허용합니다.</p></section>
+            <button id="btn-confirm-modal" type="button" class="primary">실험실로 돌아가기</button>
         </div>
     </div>
-
     <script>
         /**
          * 게임 NPC 행동 AI 잠입 시뮬레이터 핵심 로직
@@ -620,17 +488,15 @@
             const now = new Date();
             const timeStr = `${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
             
-            const colors = {
-                patrol: 'text-emerald-400',
-                search: 'text-amber-400',
-                chase: 'text-rose-400',
-                info: 'text-slate-400'
-            };
-
+            const entry = { patrol: 'PATROL', search: 'SEARCH', chase: 'CHASE' }[type];
             const div = document.createElement('div');
-            div.className = `flex items-start gap-1.5 border-b border-slate-800/50 pb-1 ${colors[type] || colors.info}`;
-            div.innerHTML = `<span class="text-slate-600 shrink-0">[${timeStr}]</span><span>${message}</span>`;
-            
+            div.className = entry ? `log-entry status-${entry}` : 'log-entry';
+            const time = document.createElement('time');
+            time.textContent = timeStr;
+            const label = document.createElement('span');
+            label.textContent = message;
+            div.appendChild(time);
+            div.appendChild(label);
             logContainer.prepend(div);
             if (logContainer.children.length > 40) {
                 logContainer.removeChild(logContainer.lastChild);
@@ -840,14 +706,14 @@
             npcs.forEach((n, idx) => {
                 const opt = document.createElement('option');
                 opt.value = idx;
-                opt.textContent = `관찰 대상: ${n.name}`;
+                opt.textContent = n.name;
                 npcSel.appendChild(opt);
             });
             selectedNpcIdx = 0;
 
             updateHUD();
             updateFSMUI();
-            addLog(`작전 구역 [${preset.toUpperCase()}] 배치 완료 (경비 ${npcs.length}명)`, 'info');
+            addLog(`${{ lab: '보안 연구실', vault: '중앙 금고동', courtyard: '통제 광장' }[preset]} · 경비 ${npcs.length}명`, 'info');
         }
 
         function tileToWorld(c, r) {
@@ -1064,30 +930,11 @@
             const targetNpc = npcs[selectedNpcIdx];
             if (!targetNpc) return;
 
-            document.getElementById('selected-npc-label').textContent = targetNpc.name;
-            const badge = document.getElementById('npc-state-badge');
-            const boxes = {
-                PATROL: document.getElementById('fsm-box-PATROL'),
-                SEARCH: document.getElementById('fsm-box-SEARCH'),
-                CHASE: document.getElementById('fsm-box-CHASE')
-            };
-
-            Object.values(boxes).forEach(box => {
-                box.className = 'fsm-node p-2.5 rounded-lg border border-slate-700 bg-slate-800/40 text-slate-500 opacity-60';
-            });
-
-            if (targetNpc.state === STATES.PATROL) {
-                badge.textContent = '순찰 (PATROL)';
-                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-                boxes.PATROL.className = 'fsm-node p-2.5 rounded-lg border-2 border-emerald-500 bg-emerald-500/15 text-emerald-300 shadow-lg shadow-emerald-500/10 scale-105';
-            } else if (targetNpc.state === STATES.SEARCH) {
-                badge.textContent = '경계/수색 (SEARCH)';
-                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
-                boxes.SEARCH.className = 'fsm-node p-2.5 rounded-lg border-2 border-amber-500 bg-amber-500/15 text-amber-300 shadow-lg shadow-amber-500/10 scale-105';
-            } else if (targetNpc.state === STATES.CHASE) {
-                badge.textContent = '추적 (CHASE)';
-                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse';
-                boxes.CHASE.className = 'fsm-node p-2.5 rounded-lg border-2 border-rose-500 bg-rose-500/15 text-rose-300 shadow-lg shadow-rose-500/10 scale-105';
+            for (const state of Object.values(STATES)) {
+                const box = document.getElementById(`fsm-box-${state}`);
+                const isCurrent = state === targetNpc.state;
+                box.className = `fsm-node status-${state}${isCurrent ? ' is-current' : ''}`;
+                box.ariaCurrent = String(isCurrent);
             }
         }
 
@@ -1101,25 +948,17 @@
             const secs = Math.floor(Math.max(0, gameStats.remainingTime) % 60);
             const timeEl = document.getElementById('hud-time');
             timeEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-            timeEl.className = gameStats.remainingTime <= 20 
-                ? 'font-mono font-bold text-rose-400 animate-pulse' 
-                : 'font-mono font-bold text-emerald-400';
+            timeEl.className = gameStats.remainingTime <= 20 ? 'is-urgent' : '';
 
             // 상단 은신 상태 배지
             const pill = document.getElementById('stealth-status-pill');
             const anyChasing = npcs.some(n => n.state === STATES.CHASE);
             const anySearching = npcs.some(n => n.state === STATES.SEARCH);
 
-            if (anyChasing) {
-                pill.textContent = '🚨 발각됨 (추격 중!)';
-                pill.className = 'px-1.5 py-0.2 rounded bg-rose-500/30 text-rose-300 text-[10px] font-bold animate-pulse';
-            } else if (anySearching) {
-                pill.textContent = '⚠️ 경계 태세 (수색 중)';
-                pill.className = 'px-1.5 py-0.2 rounded bg-amber-500/30 text-amber-300 text-[10px] font-bold';
-            } else {
-                pill.textContent = '🛡️ 은신 양호';
-                pill.className = 'px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[10px]';
-            }
+            const intensity = anyChasing ? STATES.CHASE : anySearching ? STATES.SEARCH : STATES.PATROL;
+            const status = { PATROL: '미발각', SEARCH: '경비 수색 중', CHASE: '발각됨' };
+            pill.textContent = status[intensity];
+            pill.className = `board-status status-${intensity}`;
         }
 
         // 돌멩이 유인 투척 함수
@@ -1132,7 +971,7 @@
             gameStats.decoysLeft--;
             gameStats.decoysUsed++;
             noises.push({ x: targetX, y: targetY, radius: 10, alpha: 1.0, isDecoy: true });
-            addLog(`🪨 돌멩이 투척! (${Math.round(targetX)}, ${Math.round(targetY)})에 유인 소음 발생`, 'search');
+            addLog(`돌멩이 투척 (${Math.round(targetX)}, ${Math.round(targetY)})에 유인 소음 발생`, 'search');
             updateHUD();
         }
 
@@ -1149,7 +988,7 @@
             document.getElementById('go-cores').textContent = `${collectedCount} / ${dataCores.length}`;
 
             document.getElementById('overlay-gameover').classList.remove('hidden');
-            addLog(`❌ 게임 오버: ${reason}`, 'chase');
+            addLog(`임무 실패 · ${reason}`, 'chase');
         }
 
         function triggerStageClear() {
@@ -1166,9 +1005,9 @@
             const decoyBonus = Math.max(0, gameStats.initialDecoys - gameStats.decoysUsed) * 50;
             const totalScore = 1000 + timeBonus + stealthBonus + decoyBonus;
 
-            document.getElementById('clear-score').textContent = `${totalScore.toLocaleString()} PTS`;
+            document.getElementById('clear-score').textContent = `${totalScore.toLocaleString()}점`;
             document.getElementById('overlay-clear').classList.remove('hidden');
-            addLog(`🏆 스테이지 클리어! 최종 점수: ${totalScore}점`, 'patrol');
+            addLog(`탈출 성공 · ${totalScore}점`, 'patrol');
         }
 
         // 플레이어 이동 및 상호작용 업데이트
@@ -1206,7 +1045,7 @@
                     const d = Math.hypot(player.x - core.x, player.y - core.y);
                     if (d <= player.radius + 14) {
                         core.collected = true;
-                        addLog(`💎 데이터 코어 #${idx + 1} 회수 완료!`, 'patrol');
+                        addLog(`코어 #${idx + 1} 회수 완료!`, 'patrol');
                     } else {
                         allCollected = false;
                     }
@@ -1216,7 +1055,7 @@
             // 모든 코어 수집 시 탈출구 개방
             if (allCollected && !exitZone.unlocked) {
                 exitZone.unlocked = true;
-                addLog('🔓 모든 코어 확보! 보안 탈출구가 개방되었습니다!', 'patrol');
+                addLog('모든 코어를 회수해 탈출구가 열렸습니다.', 'patrol');
             }
 
             // 탈출구 도달 판정
@@ -1330,18 +1169,18 @@
                 if (seesPlayer) {
                     if (npcObj.state !== STATES.CHASE) npcObj.pathDirty = true;
                     npcObj.targetPos = { x: player.x, y: player.y };
-                    changeNpcState(npcObj, STATES.CHASE, '시야각(FOV) 내 침입자 포착');
+                    changeNpcState(npcObj, STATES.CHASE, '플레이어를 시야에서 포착');
                 } else if (npcObj.state === STATES.CHASE && !seesPlayer) {
                     npcObj.searchTimer = aiParams.searchDuration;
                     npcObj.pathDirty = true;
-                    changeNpcState(npcObj, STATES.SEARCH, '시야 이탈 ➔ 마지막 목격 지점 수색');
+                    changeNpcState(npcObj, STATES.SEARCH, '플레이어를 놓쳐 마지막 목격 지점을 수색');
                 } else if (heardNoise) {
                     npcObj.heardNoises.add(heardNoise);
                     npcObj.targetPos = { x: heardNoise.x, y: heardNoise.y };
                     npcObj.searchTimer = aiParams.searchDuration;
                     npcObj.pathDirty = true;
                     const noiseType = heardNoise.isDecoy ? '돌멩이 투척음' : '달리기 발소리';
-                    changeNpcState(npcObj, STATES.SEARCH, `청각 반경 내 ${noiseType} 감지`);
+                    changeNpcState(npcObj, STATES.SEARCH, `${noiseType} 감지`);
                 }
 
                 npcObj.pathRecalcTimer -= dt;
@@ -1366,7 +1205,7 @@
                         npcObj.angle += Math.sin(gameStats.elapsedTime * 5 + idx) * 2.2 * dt;
 
                         if (npcObj.searchTimer <= 0) {
-                            changeNpcState(npcObj, STATES.PATROL, '수색 종료 (이상 없음) ➔ 순찰 복귀');
+                            changeNpcState(npcObj, STATES.PATROL, '수색 종료 후 순찰 복귀');
                             npcObj.path = [];
                             npcObj.pathDebug = null;
                             npcObj.pathDirty = true;
@@ -1381,11 +1220,11 @@
                     
                     const losEl = document.getElementById('stat-los');
                     if (seesPlayer) {
-                        losEl.textContent = '포착됨 (TRUE)';
-                        losEl.className = 'font-bold text-rose-400';
+                        losEl.textContent = '포착';
+                        losEl.className = 'is-positive';
                     } else {
-                        losEl.textContent = '미감지 (FALSE)';
-                        losEl.className = 'font-semibold text-slate-400';
+                        losEl.textContent = '미감지';
+                        losEl.className = '';
                     }
 
                     document.getElementById('stat-timer').textContent = 
@@ -1415,22 +1254,20 @@
                     const x = c * TILE_SIZE;
                     const y = r * TILE_SIZE;
 
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#141a1e' : '#161c20';
+                    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
                     if (grid[r][c] === 2) {
                         // 보안 구역 경고 바닥 타일
-                        ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
+                        ctx.fillStyle = 'rgba(233, 189, 118, 0.08)';
                         ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-                        ctx.strokeStyle = 'rgba(245, 158, 11, 0.18)';
+                        ctx.strokeStyle = 'rgba(233, 189, 118, 0.18)';
                         ctx.strokeRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-                    } else if (grid[r][c] === 0) {
-                        // 체커보드 연구실 바닥 패널
-                        ctx.fillStyle = (r + c) % 2 === 0 ? '#0b1120' : '#0e1629';
-                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
                     }
                 }
             }
 
             // 미세 그리드 라인
-            ctx.strokeStyle = 'rgba(30, 41, 59, 0.5)';
+            ctx.strokeStyle = 'rgba(78, 92, 99, 0.32)';
             ctx.lineWidth = 1;
             for (let r = 0; r <= ROWS; r++) {
                 ctx.beginPath();
@@ -1448,7 +1285,7 @@
             // 2. A* 탐색 노드 시각화
             const pathDebug = npcs[selectedNpcIdx]?.pathDebug;
             if (visOptions.astarGrid && pathDebug) {
-                ctx.fillStyle = 'rgba(244, 63, 94, 0.16)';
+                ctx.fillStyle = 'rgba(242, 145, 131, 0.16)';
                 pathDebug.closedSet.forEach(n => {
                     ctx.fillRect(n.c * TILE_SIZE + 2, n.r * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
                 });
@@ -1466,15 +1303,15 @@
                         const y = r * TILE_SIZE;
 
                         // 벽 하단 그림자
-                        ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+                        ctx.fillStyle = 'rgba(12, 16, 20, 0.68)';
                         ctx.fillRect(x + 3, y + 4, TILE_SIZE, TILE_SIZE);
 
                         // 메탈 본체
-                        ctx.fillStyle = '#1e293b';
+                        ctx.fillStyle = '#333d43';
                         ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
 
                         // 상단 하이라이트 베벨
-                        ctx.fillStyle = '#334155';
+                        ctx.fillStyle = '#49535a';
                         ctx.fillRect(x, y, TILE_SIZE, 4);
 
                         // 메탈 패널 테두리 및 리벳 디테일
@@ -1493,9 +1330,9 @@
             const pulse = Math.sin(performance.now() * 0.005) * 3;
             ctx.beginPath();
             ctx.arc(exitZone.x, exitZone.y, exitZone.radius + pulse, 0, Math.PI * 2);
-            ctx.fillStyle = exitZone.unlocked ? 'rgba(16, 185, 129, 0.22)' : 'rgba(100, 116, 139, 0.15)';
+            ctx.fillStyle = exitZone.unlocked ? 'rgba(169, 219, 160, 0.22)' : 'rgba(100, 116, 139, 0.15)';
             ctx.fill();
-            ctx.strokeStyle = exitZone.unlocked ? '#10b981' : '#64748b';
+            ctx.strokeStyle = exitZone.unlocked ? '#a9dba0' : '#64748b';
             ctx.lineWidth = 2;
             ctx.setLineDash([5, 3]);
             ctx.stroke();
@@ -1505,7 +1342,7 @@
             ctx.font = 'bold 10px "Noto Sans KR"';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(exitZone.unlocked ? 'EXIT 개방' : 'EXIT 잠금', exitZone.x, exitZone.y);
+            ctx.fillText(exitZone.unlocked ? '출구 개방' : '출구 잠김', exitZone.x, exitZone.y);
 
             // 5. 목표 아이템: 빛나는 데이터 코어 렌더링
             dataCores.forEach((core, idx) => {
@@ -1515,14 +1352,14 @@
                 // 외곽 후광
                 ctx.beginPath();
                 ctx.arc(core.x, core.y, 13 + glow, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(34, 211, 238, 0.18)';
+                ctx.fillStyle = 'rgba(167, 217, 255, 0.18)';
                 ctx.fill();
 
                 // 다이아몬드 코어 형태
                 ctx.save();
                 ctx.translate(core.x, core.y);
                 ctx.rotate(performance.now() * 0.002);
-                ctx.fillStyle = '#06b6d4';
+                ctx.fillStyle = '#a7d9ff';
                 ctx.strokeStyle = '#cffafe';
                 ctx.lineWidth = 1.5;
                 ctx.beginPath();
@@ -1543,14 +1380,14 @@
                     const isCurrent = idx === selectedNpc.currentWaypointIdx && selectedNpc.state === STATES.PATROL;
                     ctx.beginPath();
                     ctx.arc(wp.x, wp.y, 6, 0, Math.PI * 2);
-                    ctx.fillStyle = isCurrent ? 'rgba(16, 185, 129, 0.35)' : 'rgba(148, 163, 184, 0.15)';
+                    ctx.fillStyle = isCurrent ? 'rgba(169, 219, 160, 0.35)' : 'rgba(148, 163, 184, 0.15)';
                     ctx.fill();
-                    ctx.strokeStyle = isCurrent ? '#10b981' : '#475569';
+                    ctx.strokeStyle = isCurrent ? '#a9dba0' : '#475569';
                     ctx.lineWidth = 1.2;
                     ctx.stroke();
 
                     ctx.fillStyle = isCurrent ? '#6ee7b7' : '#64748b';
-                    ctx.font = 'bold 9px Inter';
+                    ctx.font = 'bold 9px monospace';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
                     ctx.fillText(idx + 1, wp.x, wp.y);
@@ -1568,9 +1405,9 @@
                     npcObj.path.forEach(pt => ctx.lineTo(pt.x, pt.y));
                     
                     const pathColors = {
-                        PATROL: isSelected ? 'rgba(16, 185, 129, 0.7)' : 'rgba(16, 185, 129, 0.25)',
-                        SEARCH: 'rgba(245, 158, 11, 0.75)',
-                        CHASE: 'rgba(244, 63, 94, 0.85)'
+                        PATROL: isSelected ? 'rgba(169, 219, 160, 0.7)' : 'rgba(169, 219, 160, 0.25)',
+                        SEARCH: 'rgba(233, 189, 118, 0.75)',
+                        CHASE: 'rgba(242, 145, 131, 0.85)'
                     };
                     ctx.strokeStyle = pathColors[npcObj.state];
                     ctx.lineWidth = isSelected ? 2.5 : 1.5;
@@ -1583,7 +1420,7 @@
                 if (visOptions.hearing) {
                     ctx.beginPath();
                     ctx.arc(npcObj.x, npcObj.y, aiParams.hearingRadius, 0, Math.PI * 2);
-                    ctx.strokeStyle = isSelected ? 'rgba(129, 140, 248, 0.35)' : 'rgba(129, 140, 248, 0.15)';
+                    ctx.strokeStyle = isSelected ? 'rgba(148, 162, 199, 0.35)' : 'rgba(148, 162, 199, 0.15)';
                     ctx.lineWidth = 1;
                     ctx.setLineDash([4, 4]);
                     ctx.stroke();
@@ -1605,14 +1442,14 @@
                     ctx.closePath();
 
                     const fovFill = {
-                        PATROL: 'rgba(16, 185, 129, 0.14)',
-                        SEARCH: 'rgba(245, 158, 11, 0.22)',
-                        CHASE: 'rgba(244, 63, 94, 0.28)'
+                        PATROL: 'rgba(169, 219, 160, 0.14)',
+                        SEARCH: 'rgba(233, 189, 118, 0.22)',
+                        CHASE: 'rgba(242, 145, 131, 0.28)'
                     };
                     const fovStroke = {
-                        PATROL: 'rgba(16, 185, 129, 0.4)',
-                        SEARCH: 'rgba(245, 158, 11, 0.55)',
-                        CHASE: 'rgba(244, 63, 94, 0.7)'
+                        PATROL: 'rgba(169, 219, 160, 0.4)',
+                        SEARCH: 'rgba(233, 189, 118, 0.55)',
+                        CHASE: 'rgba(242, 145, 131, 0.7)'
                     };
 
                     ctx.fillStyle = fovFill[npcObj.state];
@@ -1642,7 +1479,7 @@
 
             ctx.beginPath();
             ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-            ctx.fillStyle = '#38bdf8';
+            ctx.fillStyle = '#579ee6';
             ctx.fill();
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 2;
@@ -1651,13 +1488,13 @@
             ctx.fillStyle = '#bae6fd';
             ctx.font = 'bold 10px "Noto Sans KR"';
             ctx.textAlign = 'center';
-            ctx.fillText(player.isSprinting ? 'SPRINT!' : 'AGENT', player.x, player.y - player.radius - 7);
+            ctx.fillText(player.isSprinting ? '달리기' : '플레이어', player.x, player.y - player.radius - 7);
 
             // 10. 모든 NPC 본체 및 상태 배지 렌더링
             const npcColors = {
-                PATROL: '#10b981',
-                SEARCH: '#f59e0b',
-                CHASE: '#f43f5e'
+                PATROL: '#a9dba0',
+                SEARCH: '#e9bd76',
+                CHASE: '#f29183'
             };
 
             npcs.forEach((npcObj, idx) => {
@@ -1692,8 +1529,8 @@
                 // 머리 위 상태 배지
                 const stateBadges = {
                     PATROL: `#${npcObj.id} 순찰`,
-                    SEARCH: `#${npcObj.id} 수색?`,
-                    CHASE: `#${npcObj.id} 추적!`
+                    SEARCH: `#${npcObj.id} 수색`,
+                    CHASE: `#${npcObj.id} 추적`
                 };
                 const label = stateBadges[npcObj.state];
                 ctx.font = 'bold 10px "Noto Sans KR"';
@@ -1879,22 +1716,19 @@
 
         // 도구 버튼 전환
         const toolHints = {
-            decoy: '• <span class="text-cyan-300 font-medium">클릭 / Space</span> : 돌멩이 투척으로 경비 유인',
-            wall: '• <span class="text-white font-medium">클릭 / 드래그</span> : 연구실 격벽(장애물) 설치·제거',
-            waypoint: '• <span class="text-emerald-300 font-medium">빈 공간 클릭</span> : 관찰 대상 NPC의 순찰 경로 추가',
-            player: '• <span class="text-sky-300 font-medium">클릭 / 드래그</span> : 플레이어 위치 즉시 이동 (테스트용)'
+            decoy: '지도에서 투척할 위치를 클릭하세요.',
+            wall: '클릭하거나 드래그해 벽을 추가하거나 제거하세요.',
+            waypoint: '빈 칸을 클릭해 선택한 경비의 순찰 지점을 추가하세요.',
+            player: '이동할 빈 칸을 클릭하세요.'
         };
-
-        document.querySelectorAll('.tool-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.tool-btn').forEach(b => {
-                    b.className = 'tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-1.5';
-                });
-                btn.className = 'tool-btn active px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white shadow transition flex items-center gap-1.5';
-                currentTool = btn.dataset.tool;
-                document.getElementById('tool-hint').innerHTML = toolHints[currentTool];
+        const toolButtons = document.querySelectorAll('.tool-btn');
+        for (const button of toolButtons) {
+            button.addEventListener('click', () => {
+                currentTool = button.dataset.tool;
+                for (const item of toolButtons) item.ariaPressed = String(item === button);
+                document.getElementById('tool-hint').textContent = toolHints[currentTool];
             });
-        });
+        }
 
         // 시작 / 재시작 / 오버레이 버튼 제어
         function startNewMission(mapPreset, diff) {
@@ -1950,21 +1784,17 @@
             clearInput();
             const icon = document.getElementById('play-icon');
             const btn = document.getElementById('btn-play-pause');
-            if (isPaused) {
-                icon.textContent = '▶ 재개';
-                btn.classList.replace('bg-emerald-600', 'bg-amber-600');
-            } else {
-                icon.textContent = '⏸ 일시정지';
-                btn.classList.replace('bg-amber-600', 'bg-emerald-600');
-                canvas.focus();
-            }
+            icon.textContent = isPaused ? '재개' : '일시정지';
+            btn.ariaPressed = String(isPaused);
+            if (!isPaused) canvas.focus();
         }
 
         document.getElementById('btn-play-pause').addEventListener('click', () => setPaused(!isPaused));
 
         document.getElementById('btn-speed').addEventListener('click', (e) => {
             simSpeed = simSpeed === 1.0 ? 2.0 : 1.0;
-            e.target.textContent = `${simSpeed.toFixed(1)}x`;
+            e.currentTarget.textContent = `${simSpeed.toFixed(1)}×`;
+            e.currentTarget.ariaLabel = `재생 속도 ${simSpeed.toFixed(1)}배`;
         });
 
         document.getElementById('btn-refill-decoys').addEventListener('click', () => {
