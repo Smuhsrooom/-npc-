@@ -51,22 +51,23 @@
 
         .site-header { border-bottom: 1px solid var(--border); }
         .header-inner, .workspace { max-width: 1512px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 44px); }
-        .header-inner { min-height: 77px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+        .header-inner { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
         .brand { display: flex; align-items: center; gap: 12px; }
         .brand-mark { width: 23px; height: 23px; border: 1px solid var(--accent); border-radius: 50%; position: relative; flex: none; }
         .brand-mark::before, .brand-mark::after { content: ""; position: absolute; inset: 5px auto; left: 10px; width: 1px; background: var(--accent); }
         .brand-mark::after { transform: rotate(90deg); }
         h1, h2, h3, p, dl, dd { margin: 0; }
-        h1 { font-size: clamp(21px, 2.4vw, 27px); letter-spacing: -.055em; line-height: 1.2; }
+        h1 { font-size: clamp(21px, 2.4vw, 27px); letter-spacing: -.04em; line-height: 1.2; }
         .header-actions { display: flex; gap: 6px; flex-wrap: wrap; font-size: 14px; }
         #btn-speed { font-family: var(--mono); }
         #btn-play-pause[aria-pressed="true"] { color: var(--accent); border-color: #788953; }
 
-        .workspace { padding-block: 24px 34px; display: grid; grid-template-columns: minmax(0, 1fr) 306px; gap: 18px; align-items: start; }
+        .workspace { padding-block: 24px 34px; display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 24vw, 326px); gap: 20px; align-items: start; }
         .stage, .inspector { min-width: 0; }
         .stage, .inspector { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; }
         .stage-top, .stage-tools, .stage-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: 16px; row-gap: 10px; padding: 11px 13px; }
         .stage-top { min-height: 66px; border-bottom: 1px solid var(--border); }
+        .stage-heading { min-width: 0; display: flex; align-items: center; gap: 12px; }
         .stage-top h2 { font-size: 17px; letter-spacing: -.035em; white-space: nowrap; }
         .hud, .hud div { display: flex; align-items: baseline; gap: 9px; }
         .hud { column-gap: 18px; row-gap: 6px; flex-wrap: wrap; }
@@ -75,9 +76,9 @@
         #hud-cores { color: var(--core); }
         #hud-time { color: var(--accent); }
         #hud-time.is-urgent { color: var(--chase); }
-        .stage-tools { justify-content: flex-start; border-bottom: 1px solid var(--border); background: #141719; }
+        .stage-tools { justify-content: flex-start; padding-block: 6px; border-bottom: 1px solid var(--border); background: #141719; }
         .map-control { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
-        .map-control select { max-width: 100%; }
+        .map-control select { min-width: 0; max-width: 100%; }
         .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
         .tool-btn { min-height: 34px; padding: 6px 9px; font-size: 13px; background: transparent; border-color: transparent; color: var(--muted); }
         .tool-btn[aria-pressed="true"], .touch-controls button[aria-pressed="true"], #btn-map-keyboard[aria-pressed="true"] { background: #292e23; border-color: #505d3f; color: var(--accent); }
@@ -97,7 +98,7 @@
             color: var(--signal, var(--patrol)); background: #151a1dec; font-size: 13px; font-weight: 650;
         }
         .board-status::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; vertical-align: 2px; background: currentColor; }
-        .stage-bottom { border-top: 1px solid var(--border); justify-content: flex-start; padding-block: 12px; }
+        .stage-bottom { border-top: 1px solid var(--border); padding-block: 10px 8px; }
         .legend, .bindings, .layers, .edit-actions { display: flex; flex-wrap: wrap; gap: 7px 14px; align-items: center; }
         .legend { color: var(--muted); font-size: 13px; }
         .legend span, .bindings span, .layers label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -107,7 +108,7 @@
         .bindings { color: var(--muted); font-size: 13px; }
         kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 3px; background: #202429; color: var(--text); font: 12px var(--mono); }
         #tool-hint { color: var(--muted); font-size: 13px; padding: 0 13px 12px; }
-        .stage-options { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 14px; padding: 10px 13px; border-top: 1px solid var(--border); }
+        .stage-options { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 6px 13px; border-top: 1px solid var(--border); }
         .layers { color: var(--muted); font-size: 13px; }
         .layers label { cursor: pointer; min-height: 32px; padding-inline: 3px; }
         .layers input { width: 15px; height: 15px; margin: 0 2px 0 0; accent-color: var(--accent); }
@@ -139,7 +140,7 @@
 
         .mission-overlay { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; padding: 20px clamp(20px, 5vw, 56px); background: linear-gradient(90deg, #13171af7 0%, #13171aec 38%, #13171a72 78%, #13171a28 100%); overflow: auto; }
         .mission-copy { width: min(100%, 405px); margin-block: auto; }
-        .mission-copy h2 { font-size: clamp(34px, 5vw, 57px); font-weight: 760; letter-spacing: -.075em; line-height: 1.09; margin-bottom: 12px; }
+        .mission-copy h2 { font-size: clamp(34px, 5vw, 57px); font-weight: 760; letter-spacing: -.04em; line-height: 1.09; margin-bottom: 12px; }
         .mission-copy p { color: #bec5c9; line-height: 1.6; font-size: 15px; max-width: 38ch; }
         .mission-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 23px; }
         .mission-form label { display: grid; gap: 6px; color: #c9cfcf; font-size: 13px; min-width: 0; }
@@ -197,17 +198,27 @@
             .inspector { display: grid; grid-template-columns: 1fr 1fr; }
             .inspect-section + .inspect-section { border-top: 0; border-left: 1px solid var(--border); }
             .inspect-section:last-child { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--border); }
-            #canvas-wrapper { height: clamp(355px, 58vw, 455px); }
+            #canvas-wrapper { height: auto; }
+            #canvas-wrapper:has(.mission-overlay:not(.hidden)) { min-height: 292px; }
+            #simCanvas { width: 100%; height: auto; max-height: none; }
+            .stage-top { row-gap: 8px; }
+            .stage-options { row-gap: 8px; }
         }
         @media (max-width: 520px) {
-            .header-inner { min-height: 0; padding-block: 12px; align-items: flex-start; flex-direction: column; gap: 10px; }
-            .header-actions { font-size: 13px; }
-            .stage-top { align-items: flex-start; }
-            .stage-top h2 { flex-basis: 100%; }
-            .hud { column-gap: 10px; }
+            .header-inner { display: grid; gap: 8px; padding-block: 10px; }
+            .header-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 4px; font-size: 13px; }
+            .header-actions button { padding-inline: 4px; white-space: nowrap; }
+            .stage-heading { width: 100%; justify-content: space-between; gap: 8px; }
+            .map-control { gap: 5px; }
+            .map-control select { padding-inline: 7px; }
+            .hud { width: 100%; justify-content: space-between; column-gap: 6px; }
             .hud div { gap: 4px; }
-            .tool-group { gap: 2px; }
-            .tool-btn { padding-inline: 5px; }
+            .hud dt { font-size: 12px; }
+            .hud dd { font-size: 13px; }
+            .tool-group { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+            .tool-btn { padding-inline: 3px; line-height: 1.3; word-break: keep-all; text-wrap: balance; }
+            .stage-options .edit-actions { gap: 4px; }
+            .stage-options .small-action { min-height: 36px; padding-inline: 5px; font-size: 12px; }
             .inspector { display: block; }
             .inspect-section + .inspect-section { border-left: 0; border-top: 1px solid var(--border); }
             .mission-overlay { background: linear-gradient(90deg, #13171af7, #13171abf); }
@@ -234,7 +245,16 @@
     <main class="workspace">
         <section class="stage" aria-labelledby="stage-title">
             <div class="stage-top">
-                <h2 id="stage-title">작전 지도</h2>
+                <div class="stage-heading">
+                    <h2 id="stage-title">작전 지도</h2>
+                    <label class="map-control" for="map-preset">구역
+                        <select id="map-preset">
+                            <option value="lab">보안 연구실</option>
+                            <option value="vault">중앙 금고동</option>
+                            <option value="courtyard">통제 광장</option>
+                        </select>
+                    </label>
+                </div>
                 <dl class="hud">
                     <div><dt>회수한 코어</dt><dd id="hud-cores">0 / 3</dd></div>
                     <div><dt>돌멩이</dt><dd id="hud-decoys">3</dd></div>
@@ -242,20 +262,12 @@
                 </dl>
             </div>
             <div class="stage-tools">
-                <label class="map-control" for="map-preset">구역
-                    <select id="map-preset">
-                        <option value="lab">보안 연구실</option>
-                        <option value="vault">중앙 금고동</option>
-                        <option value="courtyard">통제 광장</option>
-                    </select>
-                </label>
                 <div id="tool-selector" class="tool-group" role="group" aria-label="지도 도구">
                     <button type="button" data-tool="decoy" class="tool-btn" aria-pressed="true">돌멩이 투척</button>
                     <button type="button" data-tool="wall" class="tool-btn" aria-pressed="false">장애물 편집</button>
                     <button type="button" data-tool="waypoint" class="tool-btn" aria-pressed="false">순찰 지점 추가</button>
                     <button type="button" data-tool="player" class="tool-btn" aria-pressed="false">위치 옮기기</button>
                 </div>
-                <button id="btn-map-keyboard" class="small-action editor-action" type="button" aria-pressed="false">키보드 지도 조작</button>
             </div>
 
             <div id="canvas-wrapper">
@@ -350,6 +362,7 @@
                     <label><input type="checkbox" id="vis-astar-grid">A* 탐색 노드</label>
                 </div>
                 <div class="edit-actions">
+                    <button id="btn-map-keyboard" class="small-action editor-action" type="button" aria-pressed="false">키보드 지도 조작</button>
                     <button id="btn-refill-decoys" class="small-action editor-action" type="button">돌멩이 보충</button>
                     <button id="btn-clear-waypoints" class="small-action editor-action" type="button">순찰 지점 초기화</button>
                 </div>
@@ -602,7 +615,10 @@
         // 그리드 초기화 및 게임 스테이지 맵 생성
         function initMap(preset = 'lab', difficulty = 'normal') {
             COLS = Math.floor(wrapper.clientWidth / TILE_SIZE);
-            ROWS = Math.floor(wrapper.clientHeight / TILE_SIZE);
+            // Keep the logical map size independent of the canvas's displayed height on narrow screens.
+            const compact = window.matchMedia('(max-width: 790px)').matches;
+            const mapHeight = compact ? Math.min(455, Math.max(355, window.innerWidth * 0.58)) : wrapper.clientHeight;
+            ROWS = Math.floor(mapHeight / TILE_SIZE);
             COLS = Math.max(20, Math.min(42, COLS));
             ROWS = Math.max(14, Math.min(26, ROWS));
 
