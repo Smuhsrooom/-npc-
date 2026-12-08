@@ -1,466 +1,2051 @@
-<!doctype html>
-<html lang="ko">
+<!DOCTYPE html>
+<html lang="ko" class="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="순찰, 탐지, 추적, 수색을 관찰하고 NPC의 시야와 경로 탐색을 비교하는 실험실">
-<title>NPC 행동 실험실</title>
-<style>
-:root{color-scheme:dark;--bg:#0c1016;--surface:#131a23;--ink:#f2f5f8;--sub:#a6b4c5;--dim:#7f91a5;--line:#293746;--green:#91edc1;--amber:#ffce78;--sky:#84c7ff;--red:#ff978f;font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-size:16px}button,select,input{font:inherit}button,select{color:var(--ink);border:1px solid var(--line);background:#1a2532;border-radius:7px;padding:9px 13px;cursor:pointer}button:hover,select:hover{border-color:var(--green)}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}button[aria-pressed="true"]{background:#213e39;border-color:#548e79;color:var(--green)}button:disabled{opacity:.45;cursor:default}button.primary{background:var(--green);color:#11271f;border-color:var(--green);font-weight:800;min-width:89px}.top{border-bottom:1px solid var(--line)}.brand{max-width:1376px;margin:auto;padding:15px 28px;display:flex;gap:11px;align-items:center;font-weight:750;letter-spacing:.02em}.brand svg{color:var(--green)}main{max-width:1376px;margin:auto;padding:29px 28px 44px}.hero{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:23px}.hero h1{font-size:clamp(30px,4vw,45px);line-height:1.12;margin:0 0 8px;letter-spacing:-.055em}.hero p{margin:0;color:var(--sub);font-size:15px}.map-select{display:flex;align-items:center;gap:9px;white-space:nowrap;color:var(--sub);font-size:14px}select{appearance:none;padding-right:32px;background:#1a2532 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='9'%3E%3Cpath d='m2 2 4.5 4.5L11 2' stroke='%23a6b4c5' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat right 11px center}
-.workspace{display:grid;grid-template-columns:minmax(0,1fr) 324px;gap:17px;align-items:start}.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}.scene-head,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;flex-wrap:wrap}.scene-head h2,.side h2,.lower h2{margin:0;font-size:17px;letter-spacing:-.02em}.scene-head{border-bottom:1px solid var(--line)}.timer{color:var(--sub);font:600 14px ui-monospace,monospace;letter-spacing:.03em}.scene{padding:13px 14px 0}canvas{display:block;width:100%;height:auto;background:#101923;border:1px solid #314152;border-radius:7px;touch-action:manipulation;cursor:crosshair}canvas[aria-disabled="true"]{cursor:default}.toolbar{border-bottom:1px solid var(--line);padding-top:13px;padding-bottom:13px}.controls,.modes{display:flex;gap:6px;flex-wrap:wrap}.toolbar button{font-size:14px}.legend{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:10px 14px 3px;color:var(--sub);font-size:13px}.legend span{display:inline-flex;gap:6px;align-items:center}.mark{display:inline-block;width:9px;height:9px;background:var(--c);border-radius:2px}.legend .path{width:14px;height:2px}.legend .round{border-radius:50%}.hint{margin:6px 14px 12px;color:var(--sub);font-size:13px}
-.side{display:grid;gap:13px}.side section{padding:14px}.state-line{display:flex;justify-content:space-between;align-items:center;gap:10px}.badge{font-size:14px;font-weight:750;color:var(--green);border:1px solid currentColor;border-radius:20px;padding:3px 9px}.reason{min-height:39px;margin:9px 0 10px;color:var(--sub);font-size:14px;line-height:1.4}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;border-top:1px solid var(--line);padding-top:10px}.stats div{min-width:0}.stats dt{font-size:12px;color:var(--sub)}.stats dd{margin:4px 0 0;font:700 16px ui-monospace,monospace;color:var(--ink)}.settings h2{margin-bottom:10px}.slider{margin:0 0 10px}.slider label{display:flex;justify-content:space-between;gap:6px;font-size:14px}.slider output{color:var(--green);font:600 13px ui-monospace,monospace}.slider input{display:block;width:100%;margin:6px 0 0;accent-color:var(--green);cursor:pointer}.toggles{display:flex;gap:8px 13px;border-top:1px solid var(--line);padding-top:10px;flex-wrap:wrap;font-size:13px;color:var(--sub)}.toggles label{display:flex;align-items:center;gap:5px}.toggles input{accent-color:var(--green);margin:0}.log h2{margin-bottom:7px}.log ol{margin:0;padding:0;list-style:none;max-height:127px;overflow:auto}.log li{display:grid;grid-template-columns:48px 39px 1fr;gap:6px;align-items:baseline;padding:6px 0;border-bottom:1px solid #24303d;font-size:12px;color:var(--sub)}.log li:last-child{border-bottom:0}.log time{font:12px ui-monospace,monospace}.log strong{font-size:12px}
-.lower{display:grid;grid-template-columns:1.45fr 1fr;gap:17px;margin-top:17px}.lower section{padding:17px}.lower p,.lower li{font-size:14px;color:var(--sub);line-height:1.55}.lower p{margin:6px 0 13px}.lower ol{margin:8px 0 0;padding-left:22px}.lower button{font-size:14px}.scenario{display:flex;gap:7px;flex-wrap:wrap}.results{overflow:auto;margin-top:10px}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px}th,td{padding:8px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--sub);font-weight:650}td strong{color:var(--green)}.lower .conclusion{margin:8px 0 0}.sources{font-size:13px;color:var(--dim);margin-top:13px;display:flex;gap:12px;flex-wrap:wrap}.sources a{color:var(--sky)}.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-@media(max-width:1000px){.workspace{grid-template-columns:minmax(0,1fr) 290px}.scene{padding:9px 9px 0}}@media(max-width:790px){main{padding:23px 16px}.brand{padding:12px 16px}.workspace,.lower{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.log{grid-column:1/-1}.hero{align-items:start;flex-direction:column;gap:12px}}@media(max-width:480px){.side{grid-template-columns:1fr}.log{grid-column:auto}.toolbar{gap:8px}.hero p{line-height:1.5}.map-select{font-size:13px}.scene-head h2{font-size:16px}}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>게임 NPC 행동 AI 시뮬레이터 (FSM & A*)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+        /* 슬라이더 스타일링 */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 2px;
+        }
+        canvas {
+            touch-action: none;
+        }
+        .fsm-node {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
 </head>
-<body>
-<header class="top"><div class="brand"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor"/><path d="M7 16l4-8 5 4-9 4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>게임 AI 시뮬레이터</div></header>
-<main>
-<div class="hero"><div><h1>NPC 행동 실험실</h1><p>플레이어를 움직이고 NPC가 언제 발견하고, 어떻게 따라오는지 관찰하세요.</p></div><label class="map-select">맵<select id="map"><option value="warehouse">격벽 창고</option><option value="open">개방 구역</option><option value="maze">복도 구역</option></select></label></div>
-<div class="workspace">
-<section class="panel" aria-labelledby="scene-title">
-<div class="scene-head"><h2 id="scene-title">시뮬레이션 맵</h2><span class="timer" id="clock">00.00 s</span></div>
-<div class="scene"><canvas id="board" width="960" height="600" tabindex="0" aria-label="24열 15행 시뮬레이션 맵. 방향키로 플레이어를 이동할 수 있습니다." aria-describedby="hint">이 브라우저는 캔버스를 지원하지 않습니다.</canvas></div>
-<div class="toolbar"><div class="controls"><button id="play" class="primary">실행</button><button id="step">한 단계</button><button id="reset">초기화</button></div><div class="modes" role="group" aria-label="맵 조작 모드"><button id="move" aria-pressed="true">플레이어 이동</button><button id="wall" aria-pressed="false">장애물 편집</button></div></div>
-<div class="legend"><span><i class="mark round" style="--c:var(--green)"></i>NPC</span><span><i class="mark round" style="--c:var(--sky)"></i>플레이어</span><span><i class="mark" style="--c:#4b5f75"></i>장애물</span><span><i class="mark" style="--c:#9488db"></i>순찰 지점</span><span><i class="mark path" style="--c:var(--amber)"></i>NPC 경로</span><span><i class="mark round" style="--c:var(--red)"></i>마지막 목격 위치</span></div>
-<p class="hint" id="hint">빈 칸을 클릭해 플레이어를 이동하거나 맵에서 방향키 또는 WASD를 사용하세요.</p>
-<p class="sr" id="announcement" role="status"></p>
-</section>
-<aside class="side">
-<section class="panel"><div class="state-line"><h2>NPC 상태</h2><span class="badge" id="state">순찰</span></div><p class="reason" id="reason"></p><dl class="stats"><div><dt>첫 탐지</dt><dd id="first">—</dd></div><div><dt>남은 경로</dt><dd id="route">—</dd></div><div><dt>전환 횟수</dt><dd id="transitions">0</dd></div></dl></section>
-<section class="panel settings"><h2>행동 설정</h2>
-<div class="slider"><label for="range">시야 거리 <output id="rangeValue"></output></label><input id="range" type="range" min="2" max="16" value="9"></div>
-<div class="slider"><label for="angle">시야각 <output id="angleValue"></output></label><input id="angle" type="range" min="30" max="180" step="15" value="90"></div>
-<div class="slider"><label for="speed">이동 속도 <output id="speedValue"></output></label><input id="speed" type="range" min="1" max="6" value="3"></div>
-<div class="slider"><label for="search">수색 제한 시간 <output id="searchValue"></output></label><input id="search" type="range" min="2" max="15" value="7"></div>
-<div class="toggles"><label><input type="checkbox" id="showVision" checked>시야 표시</label><label><input type="checkbox" id="showPath" checked>경로 표시</label></div>
-</section>
-<section class="panel log"><h2>행동 기록</h2><ol id="log"></ol></section>
-</aside>
-</div>
-<div class="lower" id="experiments">
-<section class="panel"><h2>조건 비교 실험</h2><p>같은 출발점과 목표에서 변수 하나를 바꿔 결과를 비교합니다.</p><div class="scenario"><button id="compareRange">시야 거리 비교</button><button id="compareWall">장애물 유무 비교</button></div><div class="results" id="results" aria-live="polite"></div><p class="conclusion" id="conclusion"></p></section>
-<section class="panel"><h2>알고리즘</h2><ol><li><strong>유한 상태 기계</strong>가 순찰, 탐지, 추적, 수색 중 현재 상태를 결정합니다.</li><li><strong>시야 판정</strong>에서 거리와 각도를 확인한 뒤 벽이 시선을 가리는지 검사합니다.</li><li><strong>A* 탐색</strong>이 상하좌우 격자에서 벽을 피해 목표까지 갈 경로를 계산합니다.</li></ol><div class="sources"><a href="https://gameprogrammingpatterns.com/state.html" target="_blank" rel="noopener">FSM 참고 자료</a><a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html" target="_blank" rel="noopener">A* 참고 자료</a></div></section>
-</div>
-</main>
-<script id="engine">
-const COLS = 24;
-const ROWS = 15;
-const STEP = 0.1;
-const DEFAULTS = {range:9, angle:90, speed:3, search:7};
-const STATES = {patrol:"순찰", detect:"탐지", chase:"추적", search:"수색"};
-const COLORS = {patrol:"#91edc1", detect:"#ffce78", chase:"#ff978f", search:"#cab6ff"};
-const cell = (x,y) => y * COLS + x;
-const X = id => id % COLS;
-const Y = id => Math.floor(id / COLS);
-const valid = (x,y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
-const distance = (a,b) => Math.abs(X(a)-X(b)) + Math.abs(Y(a)-Y(b));
-const adjacent = id => [[X(id)+1,Y(id)],[X(id),Y(id)+1],[X(id)-1,Y(id)],[X(id),Y(id)-1]]
-  .filter(([x,y]) => valid(x,y)).map(([x,y]) => cell(x,y));
+<body class="min-h-screen flex flex-col">
 
-function pathfind(start, goal, walls) {
-  if (start === goal) return [];
-  if (walls.has(goal)) return null;
-  const queue = new Set([start]);
-  const parent = new Map();
-  const cost = new Map([[start,0]]);
-  while (queue.size) {
-    let best = null;
-    let score = Infinity;
-    for (const node of queue) {
-      const rank = cost.get(node) + distance(node,goal);
-      if (rank < score || (rank === score && distance(node,goal) < distance(best,goal))) {
-        best = node;
-        score = rank;
-      }
-    }
-    if (best === goal) {
-      const path = [];
-      for (let node = goal; node !== start; node = parent.get(node)) path.push(node);
-      return path.reverse();
-    }
-    queue.delete(best);
-    for (const next of adjacent(best)) {
-      const nextCost = cost.get(best) + 1;
-      if (walls.has(next) || nextCost >= (cost.get(next) ?? Infinity)) continue;
-      cost.set(next,nextCost);
-      parent.set(next,best);
-      queue.add(next);
-    }
-  }
-  return null;
-}
+    <!-- 상단 헤더 -->
+    <header class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20 backdrop-blur">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                    <span class="text-sky-400">STEALTH AI LAB</span> : NPC 행동 AI 잠입 시뮬레이터
+                    <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">FSM + A* + Raycast</span>
+                </h1>
+                <p class="text-xs text-slate-400 hidden sm:block">보안 연구실 잠입 액션 플레이 & 실시간 NPC AI 의사결정·경로 탐색 분석</p>
+            </div>
+        </div>
 
-function unobstructed(start, target, walls) {
-  let x = X(start);
-  let y = Y(start);
-  const dx = X(target)-x;
-  const dy = Y(target)-y;
-  const sx = Math.sign(dx);
-  const sy = Math.sign(dy);
-  const jumpX = dx ? 1/Math.abs(dx) : Infinity;
-  const jumpY = dy ? 1/Math.abs(dy) : Infinity;
-  let tx = jumpX/2;
-  let ty = jumpY/2;
-  while (x !== X(target) || y !== Y(target)) {
-    if (Math.abs(tx-ty) < 1e-9) {
-      if (walls.has(cell(x+sx,y)) || walls.has(cell(x,y+sy))) return false;
-      x += sx;
-      y += sy;
-      tx += jumpX;
-      ty += jumpY;
-    } else if (tx < ty) {
-      x += sx;
-      tx += jumpX;
-    } else {
-      y += sy;
-      ty += jumpY;
-    }
-    if (walls.has(cell(x,y))) return false;
-  }
-  return true;
-}
+        <div class="flex items-center gap-2">
+            <!-- 게임 상태 HUD (상단 바 통합) -->
+            <div class="hidden md:flex items-center gap-3 bg-slate-950/90 border border-slate-800 px-3 py-1 rounded-lg text-xs mr-1">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-slate-400">코어:</span>
+                    <span id="hud-cores" class="font-bold text-cyan-400">0 / 3</span>
+                </div>
+                <div class="h-3 w-[1px] bg-slate-800"></div>
+                <div class="flex items-center gap-1.5">
+                    <span class="text-slate-400">돌멩이:</span>
+                    <span id="hud-decoys" class="font-bold text-amber-400">3</span>
+                </div>
+                <div class="h-3 w-[1px] bg-slate-800"></div>
+                <div class="flex items-center gap-1.5">
+                    <span class="text-slate-400">제한시간:</span>
+                    <span id="hud-time" class="font-mono font-bold text-emerald-400">02:00</span>
+                </div>
+            </div>
 
-function visible(npc, target, facing, config, walls) {
-  const dx = X(target)-X(npc);
-  const dy = Y(target)-Y(npc);
-  const gap = Math.hypot(dx,dy);
-  if (gap === 0) return true;
-  const forward = (dx*Math.cos(facing) + dy*Math.sin(facing)) / gap;
-  return gap <= config.range && forward >= Math.cos(config.angle*Math.PI/360)-1e-9
-    && unobstructed(npc,target,walls);
-}
+            <button id="btn-info" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                AI 원리
+            </button>
+            <div class="h-5 w-[1px] bg-slate-700 mx-0.5"></div>
+            <button id="btn-play-pause" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow transition flex items-center gap-1.5">
+                <span id="play-icon">⏸ 일시정지</span>
+            </button>
+            <button id="btn-speed" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs font-bold border border-slate-700 transition">
+                1.0x
+            </button>
+            <button id="btn-reset" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/50 text-slate-300 hover:text-rose-200 text-xs font-medium border border-slate-700 transition">
+                타이틀로
+            </button>
+        </div>
+    </header>
 
-function mapLayout(name) {
-  const walls = new Set();
-  function block(x1,y1,x2,y2) {
-    for (let y=y1;y<=y2;y++) for (let x=x1;x<=x2;x++) walls.add(cell(x,y));
-  }
-  if (name === "warehouse") {
-    block(10,1,10,6); block(10,8,10,12);
-    block(4,8,7,9); block(14,3,18,4); block(16,8,19,8);
-    block(20,8,20,11); block(13,11,15,12); block(2,12,5,12);
-  }
-  if (name === "maze") {
-    block(7,0,7,4); block(7,6,7,13); block(11,1,11,7);
-    block(11,9,11,14); block(15,0,15,4); block(15,6,15,11);
-    block(19,2,19,8); block(19,10,19,14); block(2,8,4,8);
-  }
-  const patrol = [[3,5],[9,5],[9,11],[3,11]].map(([x,y]) => cell(x,y));
-  return {walls,patrol,player:cell(16,6)};
-}
+    <!-- 메인 레이아웃 -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        
+        <!-- 좌측/중앙: 2D 시뮬레이션 캔버스 영역 -->
+        <div class="flex-1 flex flex-col p-3 sm:p-4 gap-3 min-w-0">
+            
+            <!-- 상단 툴바 (상호작용 모드 및 프리셋 맵) -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                <!-- 마우스 도구 선택 -->
+                <div class="flex flex-wrap items-center gap-1.5" id="tool-selector">
+                    <span class="text-xs font-semibold text-slate-400 mr-1 px-1">액션/도구:</span>
+                    <button data-tool="decoy" class="tool-btn active px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white shadow transition flex items-center gap-1.5">
+                        <span>🪨</span> 돌멩이 투척 (유인)
+                    </button>
+                    <button data-tool="wall" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-1.5">
+                        <span>🧱</span> 장애물 편집
+                    </button>
+                    <button data-tool="waypoint" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-1.5">
+                        <span>🚩</span> 순찰 지점 추가
+                    </button>
+                    <button data-tool="player" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-1.5">
+                        <span>🎯</span> 플레이어 텔레포트
+                    </button>
+                </div>
 
-function createWorld(layout, config=DEFAULTS) {
-  return {
-    walls:layout.walls, patrol:layout.patrol, player:layout.player, npc:layout.patrol[0],
-    config:{...config}, facing:0, state:"patrol", time:0, stateAt:0, first:null,
-    pathIndex:1, travel:0, lastSeen:null, searchTargets:[], searchIndex:0,
-    changes:0, reason:"다음 순찰 지점으로 이동합니다.", events:[{time:0,state:"patrol",reason:"순찰 시작"}]
-  };
-}
+                <!-- 프리셋 맵 및 관찰 대상 NPC 선택 -->
+                <div class="flex items-center gap-2">
+                    <select id="npc-selector" class="bg-slate-800 border border-slate-700 text-amber-300 text-xs font-semibold rounded-lg px-2 py-1.5 focus:outline-none focus:border-indigo-500">
+                        <option value="0">관찰 대상: 경비 #1 (Alpha)</option>
+                        <option value="1">관찰 대상: 경비 #2 (Beta)</option>
+                        <option value="2">관찰 대상: 경비 #3 (Gamma)</option>
+                    </select>
+                    <select id="map-preset" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-500">
+                        <option value="lab">보안 연구실 (3인 경비)</option>
+                        <option value="vault">중앙 금고동 (미로형)</option>
+                        <option value="courtyard">중앙 통제 광장</option>
+                    </select>
+                </div>
+            </div>
 
-function changeState(world,state,reason) {
-  world.state = state;
-  world.stateAt = world.time;
-  world.reason = reason;
-  world.changes++;
-  world.events.push({time:world.time,state,reason});
-  if (world.events.length > 40) world.events.shift();
-}
+            <!-- 캔버스 컨테이너 -->
+            <div id="canvas-wrapper" class="relative flex-1 min-h-[400px] sm:min-h-[500px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden shadow-2xl flex items-center justify-center">
+                <canvas id="simCanvas" tabindex="0" aria-label="NPC 잠입 시뮬레이션 맵"></canvas>
 
-function currentGoal(world) {
-  if (world.state === "detect" || world.state === "chase") return world.lastSeen;
-  if (world.state === "search") return world.searchTargets[world.searchIndex] ?? null;
-  return world.patrol[world.pathIndex];
-}
+                <!-- 좌측 상단: 조작 안내 및 상태 오버레이 -->
+                <div class="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-sm border border-slate-800/90 rounded-lg px-3 py-2 text-[11px] text-slate-300 pointer-events-none space-y-1 shadow-lg">
+                    <div class="font-semibold text-sky-400 flex items-center gap-1.5">
+                        <span>🎮 잠입 조작 가이드</span>
+                        <span id="stealth-status-pill" class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">은신 양호</span>
+                    </div>
+                    <div>• <span class="text-white font-medium">WASD / 방향키</span> : 걷기 (무소음 이동)</div>
+                    <div>• <span class="text-amber-300 font-medium">Shift + 이동</span> : 달리기 (발소리 파동 발생!)</div>
+                    <div id="tool-hint">• <span class="text-cyan-300 font-medium">클릭 / Space</span> : 돌멩이 투척으로 경비 유인</div>
+                </div>
 
-function tick(world) {
-  const {config,walls} = world;
-  world.time = Math.round((world.time + STEP)*10)/10;
-  const sees = visible(world.npc,world.player,world.facing,config,walls);
-  if (sees) {
-    world.lastSeen = world.player;
-    if (world.state === "patrol" || world.state === "search") {
-      const reappeared = world.state === "search";
-      world.first ??= world.time;
-      world.travel = 0;
-      changeState(world,"detect",reappeared ? "플레이어를 다시 발견했습니다." : "플레이어가 시야에 들어왔습니다.");
-    } else if (world.state === "detect" && world.time-world.stateAt >= 0.6-1e-9) {
-      changeState(world,"chase","플레이어를 확인해 추적을 시작합니다.");
-    }
-  } else if (world.state === "detect" || world.state === "chase") {
-    const last = world.lastSeen;
-    world.searchIndex = 0;
-    world.searchTargets = [last,...adjacent(last).filter(id => !walls.has(id))];
-    changeState(world,"search","시야에서 놓쳤습니다. 마지막 목격 지점을 수색합니다.");
-  } else if (world.state === "search" && world.time-world.stateAt >= config.search-1e-9) {
-    world.lastSeen = null;
-    changeState(world,"patrol","수색 시간이 끝나 순찰로 돌아갑니다.");
-  }
+                <!-- 우측 하단: 범례 (Legend) -->
+                <div class="absolute bottom-3 right-3 bg-slate-900/85 backdrop-blur-sm border border-slate-800/80 rounded-lg px-3 py-2 text-[11px] text-slate-300 pointer-events-none flex flex-wrap gap-3">
+                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow shadow-cyan-400 inline-block"></span> 데이터 코어</div>
+                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> 탈출구</div>
+                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> 순찰</div>
+                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> 수색</div>
+                    <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> 추적</div>
+                </div>
 
-  if (world.state === "detect") return;
-  world.travel += config.speed * STEP;
-  if (world.travel < 1-1e-9) return;
-  world.travel = Math.max(0,world.travel-1);
-  if (world.state === "patrol" && world.npc === currentGoal(world)) {
-    world.pathIndex = (world.pathIndex + 1) % world.patrol.length;
-  }
-  if (world.state === "search" && world.npc === currentGoal(world)) world.searchIndex++;
-  const goal = currentGoal(world);
-  if (goal === null) return;
-  const next = pathfind(world.npc,goal,walls)?.[0];
-  if (next === undefined) {
-    if (world.state === "search" && goal !== world.npc) world.searchIndex++;
-    return;
-  }
-  world.facing = Math.atan2(Y(next)-Y(world.npc),X(next)-X(world.npc));
-  world.npc = next;
-}
+                <!-- 1. 게임 시작 화면 오버레이 (TITLE OVERLAY) -->
+                <div id="overlay-start" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md z-30 flex flex-col items-center justify-center p-6 text-center">
+                    <div class="max-w-lg w-full bg-slate-900/95 border border-slate-700/80 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-semibold">
+                            <span>🛡️ GAME AI STEALTH SIMULATION</span>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                                PROJECT : <span class="text-sky-400">SHADOW PROTOCOL</span>
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-1.5">
+                                유한 상태 머신(FSM)과 A* 경로 탐색으로 움직이는 보안 AI의 시야와 청각을 피해 <span class="text-cyan-400 font-semibold">데이터 코어 3개</span>를 탈취하세요!
+                            </p>
+                        </div>
 
-function experiment(kind) {
-  const start = cell(4,5);
-  const player = cell(12,5);
-  const patrol = [start,cell(5,5)];
-  const blocked = new Set(Array.from({length:7},(_,i)=>cell(8,i+2)));
-  const conditions = kind === "range" ? [
-    {label:"시야 6칸",range:6,walls:new Set()},
-    {label:"시야 10칸",range:10,walls:new Set()}
-  ] : [
-    {label:"격벽 없음",range:10,walls:new Set()},
-    {label:"격벽 있음",range:10,walls:blocked}
-  ];
-  return conditions.map(({label,range,walls}) => {
-    const world = createWorld({walls,patrol,player},{...DEFAULTS,range,angle:90});
-    tick(world);
-    return {label,detected:world.state==="detect",length:pathfind(start,player,walls)?.length ?? null};
-  });
-}
-</script>
-<script>
-const $ = id => document.getElementById(id);
-const board = $("board");
-const ctx = board.getContext("2d");
-const TILE = 40;
-const px = id => (X(id)+0.5)*TILE;
-const py = id => (Y(id)+0.5)*TILE;
-const units = {range:"칸",angle:"°",speed:"칸/초",search:"초"};
-const keys = {arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],
-  arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};
-let world = createWorld(mapLayout($("map").value));
-let playing = false;
-let mode = "move";
-let elapsed = 0;
-let previous = 0;
-let announced = "";
-let logKey = "";
+                        <!-- 조작법 카드 -->
+                        <div class="grid grid-cols-3 gap-2 text-left bg-slate-950/80 p-3 rounded-xl border border-slate-800 text-xs">
+                            <div class="p-2 rounded-lg bg-slate-900/90">
+                                <div class="text-sky-400 font-bold mb-0.5">WASD / 방향키</div>
+                                <div class="text-slate-400 text-[11px]">조용히 걷기 (발소리 없음)</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-slate-900/90">
+                                <div class="text-amber-400 font-bold mb-0.5">Shift + 이동</div>
+                                <div class="text-slate-400 text-[11px]">빠르게 달리기 (소음 발생)</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-slate-900/90">
+                                <div class="text-indigo-400 font-bold mb-0.5">클릭 / Space</div>
+                                <div class="text-slate-400 text-[11px]">돌멩이 투척 (경비 유인)</div>
+                            </div>
+                        </div>
 
-function line(x1,y1,x2,y2,color,width=1) {
-  ctx.strokeStyle=color;ctx.lineWidth=width;
-  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
-}
+                        <!-- 난이도 및 맵 선택 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">스테이지 맵 선택</label>
+                                <select id="start-map-select" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2.5 focus:outline-none focus:border-sky-500">
+                                    <option value="lab">보안 연구실 (표준 난이도)</option>
+                                    <option value="vault">중앙 금고동 (복잡한 엄폐물)</option>
+                                    <option value="courtyard">중앙 통제 광장 (넓은 시야)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">AI 경계 난이도</label>
+                                <select id="start-diff-select" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2.5 focus:outline-none focus:border-sky-500">
+                                    <option value="normal" selected>보통 (경비 3명 / 표준 시야)</option>
+                                    <option value="easy">쉬움 (경비 2명 / 좁은 시야)</option>
+                                    <option value="hard">어려움 (경비 3명 / 예민한 감각)</option>
+                                </select>
+                            </div>
+                        </div>
 
-function circle(x,y,r,fill,stroke,width=1) {
-  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
-  if (fill) {ctx.fillStyle=fill;ctx.fill();}
-  if (stroke) {ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
-}
+                        <button id="btn-start-game" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/30 transition transform active:scale-[0.99]">
+                            🚀 잠입 임무 시작 (START MISSION)
+                        </button>
+                    </div>
+                </div>
 
-function vision() {
-  const {npc,facing,config,walls} = world;
-  const half=config.angle*Math.PI/360;
-  const cx=px(npc), cy=py(npc), radius=config.range*TILE;
-  const ends=[];
-  for (let i=0;i<=90;i++) {
-    const a=facing-half+(2*half*i/90);
-    const dx=Math.cos(a),dy=Math.sin(a);
-    let r=0;
-    for (;r<radius;r+=3) {
-      const x=Math.floor((cx+r*dx)/TILE),y=Math.floor((cy+r*dy)/TILE);
-      if (!valid(x,y) || walls.has(cell(x,y))) break;
-    }
-    ends.push([cx+Math.min(r,radius)*dx,cy+Math.min(r,radius)*dy]);
-  }
-  const shade=ctx.createRadialGradient(cx,cy,0,cx,cy,radius);
-  shade.addColorStop(0,"#79edb03e");shade.addColorStop(1,"#79edb00d");
-  ctx.beginPath();ctx.moveTo(cx,cy);
-  for (const [x,y] of ends) ctx.lineTo(x,y);
-  ctx.closePath();ctx.fillStyle=shade;ctx.fill();
-  ctx.strokeStyle="#79edb050";ctx.lineWidth=1.4;ctx.stroke();
-}
+                <!-- 2. 게임 오버 화면 오버레이 (GAME OVER OVERLAY) -->
+                <div id="overlay-gameover" class="hidden absolute inset-0 bg-rose-950/85 backdrop-blur-md z-30 flex flex-col items-center justify-center p-6 text-center">
+                    <div class="max-w-md w-full bg-slate-900/95 border border-rose-500/50 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
+                        <div class="w-14 h-14 rounded-full bg-rose-500/20 border border-rose-500/40 flex items-center justify-center mx-auto text-2xl">
+                            🚨
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-extrabold text-rose-400 tracking-tight">MISSION FAILED (임무 실패)</h2>
+                            <p id="gameover-reason" class="text-xs sm:text-sm text-slate-300 mt-1">경비 AI에게 발각되어 체포되었습니다.</p>
+                        </div>
 
-function draw(route) {
-  ctx.fillStyle="#111b26";ctx.fillRect(0,0,board.width,board.height);
-  for (let x=0;x<=COLS;x++) line(x*TILE+.5,0,x*TILE+.5,board.height,x%4===0?"#2a3a4b":"#1d2a38");
-  for (let y=0;y<=ROWS;y++) line(0,y*TILE+.5,board.width,y*TILE+.5,y%4===0?"#2a3a4b":"#1d2a38");
-  if ($("showVision").checked) vision();
-  for (const id of world.walls) {
-    const x=X(id)*TILE,y=Y(id)*TILE;
-    ctx.fillStyle="#2b3b4d";ctx.fillRect(x+1,y+1,TILE-2,TILE-2);
-    ctx.strokeStyle="#40556b";ctx.lineWidth=1;ctx.strokeRect(x+1.5,y+1.5,TILE-3,TILE-3);
-    line(x+5,y+5,x+12,y+5,"#60788a");
-  }
-  ctx.save();
-  ctx.setLineDash([5,7]);
-  ctx.beginPath();ctx.moveTo(px(world.patrol[0]),py(world.patrol[0]));
-  for (const id of world.patrol.slice(1)) ctx.lineTo(px(id),py(id));
-  ctx.closePath();ctx.strokeStyle="#9587df50";ctx.lineWidth=1.5;ctx.stroke();
-  ctx.restore();
-  ctx.font="600 11px monospace";ctx.textAlign="center";ctx.textBaseline="middle";
-  world.patrol.forEach((id,i)=>{
-    circle(px(id),py(id),10,"#211e35","#9587df",1.3);
-    ctx.fillStyle="#cec3ff";ctx.fillText(String(i+1),px(id),py(id)+.5);
-  });
-  if ($("showPath").checked && route?.length) {
-    ctx.beginPath();ctx.moveTo(px(world.npc),py(world.npc));
-    for (const id of route) ctx.lineTo(px(id),py(id));
-    ctx.strokeStyle="#ffce78";ctx.lineWidth=2.5;ctx.stroke();
-    for (const id of route) circle(px(id),py(id),2.8,"#ffce78");
-  }
-  if (world.state==="search" && world.lastSeen!==null) {
-    const x=px(world.lastSeen),y=py(world.lastSeen);
-    circle(x,y,10,null,"#ff978f",1.5);
-    line(x-5,y-5,x+5,y+5,"#ff978f",1.5);line(x+5,y-5,x-5,y+5,"#ff978f",1.5);
-  }
-  const tx=px(world.player),ty=py(world.player);
-  circle(tx,ty,17,"#84c7ff23","#84c7ff45");
-  circle(tx,ty,9,"#84c7ff","#cfebff",1.5);
-  const nx=px(world.npc),ny=py(world.npc),color=COLORS[world.state];
-  circle(nx,ny,19,color+"24",color+"6a");
-  circle(nx,ny,12,"#142632",color,2);
-  ctx.save();ctx.translate(nx,ny);ctx.rotate(world.facing);
-  ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-5,-5);ctx.lineTo(-3,0);ctx.lineTo(-5,5);ctx.closePath();
-  ctx.fillStyle=color;ctx.fill();ctx.restore();
-}
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 grid grid-cols-3 gap-2 text-center">
+                            <div>
+                                <div class="text-[11px] text-slate-400">생존 시간</div>
+                                <div id="go-time" class="text-sm font-bold text-white font-mono mt-0.5">00:00</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-slate-400">발각 횟수</div>
+                                <div id="go-detected" class="text-sm font-bold text-rose-400 font-mono mt-0.5">0 회</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-slate-400">획득 코어</div>
+                                <div id="go-cores" class="text-sm font-bold text-cyan-400 font-mono mt-0.5">0 / 3</div>
+                            </div>
+                        </div>
 
-function refresh() {
-  const goal=currentGoal(world);
-  const route=goal===null ? null : pathfind(world.npc,goal,world.walls);
-  draw(route);
-  $("clock").textContent=world.time.toFixed(2).padStart(5,"0")+" s";
-  $("state").textContent=STATES[world.state];
-  $("state").style.color=COLORS[world.state];
-  $("reason").textContent=goal!==null && route===null && world.state!=="detect" ? "목표까지 연결된 경로가 없습니다." : world.reason;
-  $("first").textContent=world.first===null?"—":world.first.toFixed(1)+"초";
-  $("route").textContent=route===null?"—":route.length+"칸";
-  $("transitions").textContent=world.changes;
-  if(announced!==world.state) {
-    announced=world.state;
-    $("announcement").textContent=STATES[world.state]+". "+world.reason;
-  }
-  const signature=world.events.at(-1).time+":"+world.changes;
-  if(signature!==logKey) {
-    logKey=signature;
-    $("log").replaceChildren(...world.events.slice(-8).reverse().map(event=>{
-      const row=document.createElement("li");
-      const time=document.createElement("time");
-      const name=document.createElement("strong");
-      const reason=document.createElement("span");
-      time.textContent=event.time.toFixed(1)+"초";
-      name.textContent=STATES[event.state];
-      name.style.color=COLORS[event.state];
-      reason.textContent=event.reason;
-      row.append(time,name,reason);
-      return row;
-    }));
-  }
-}
+                        <button id="btn-retry-gameover" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-600/30 transition">
+                            🔄 다시 도전하기 (RETRY)
+                        </button>
+                    </div>
+                </div>
 
-function setPlaying(next) {
-  playing=next;
-  elapsed=0;
-  previous=0;
-  $("play").textContent=playing?"일시 정지":"실행";
-  $("step").disabled=playing;
-}
+                <!-- 3. 스테이지 클리어 화면 오버레이 (STAGE CLEAR OVERLAY) -->
+                <div id="overlay-clear" class="hidden absolute inset-0 bg-emerald-950/85 backdrop-blur-md z-30 flex flex-col items-center justify-center p-6 text-center">
+                    <div class="max-w-md w-full bg-slate-900/95 border border-emerald-500/50 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
+                        <div class="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center mx-auto text-2xl">
+                            🏆
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-extrabold text-emerald-400 tracking-tight">MISSION ACCOMPLISHED!</h2>
+                            <p class="text-xs sm:text-sm text-slate-300 mt-1">모든 데이터 코어를 회수하고 보안 시설을 탈출했습니다.</p>
+                        </div>
 
-function loadMap() {
-  setPlaying(false);
-  world=createWorld(mapLayout($("map").value),world.config);
-  logKey="";
-  refresh();
-}
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-3">
+                            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                                <span class="text-xs text-slate-400">최종 잠입 점수</span>
+                                <span id="clear-score" class="text-xl font-extrabold text-amber-400 font-mono">1,500 PTS</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center pt-1">
+                                <div>
+                                    <div class="text-[11px] text-slate-400">클리어 시간</div>
+                                    <div id="clear-time" class="text-sm font-bold text-white font-mono mt-0.5">00:00</div>
+                                </div>
+                                <div>
+                                    <div class="text-[11px] text-slate-400">발각 횟수</div>
+                                    <div id="clear-detected" class="text-sm font-bold text-emerald-400 font-mono mt-0.5">0 회</div>
+                                </div>
+                                <div>
+                                    <div class="text-[11px] text-slate-400">남은 돌멩이</div>
+                                    <div id="clear-decoys" class="text-sm font-bold text-sky-400 font-mono mt-0.5">3 개</div>
+                                </div>
+                            </div>
+                        </div>
 
-function animation(now) {
-  if (playing) {
-    if (previous) elapsed+=Math.min((now-previous)/1000,0.25);
-    previous=now;
-    if (elapsed>=STEP) {
-      while(elapsed>=STEP) {tick(world);elapsed-=STEP;}
-      refresh();
-    }
-  }
-  requestAnimationFrame(animation);
-}
+                        <button id="btn-retry-clear" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 transition">
+                            🎮 다음 작전 수행 (PLAY AGAIN)
+                        </button>
+                    </div>
+                </div>
+            </div>
 
-function setMode(next) {
-  mode=next;
-  $("move").setAttribute("aria-pressed",String(next==="move"));
-  $("wall").setAttribute("aria-pressed",String(next==="wall"));
-  $("hint").textContent=next==="move"
-    ?"빈 칸을 클릭해 플레이어를 이동하거나 맵에서 방향키 또는 WASD를 사용하세요."
-    :"격자를 클릭해 벽을 추가·제거하세요. NPC, 플레이어, 순찰 지점은 보호됩니다.";
-}
+            <!-- 하단: 시각화 레이어 토글 바 -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-4 text-xs">
+                    <span class="font-semibold text-slate-400">AI 시각화 레이어:</span>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="vis-fov" checked class="rounded text-indigo-500 bg-slate-800 border-slate-600 focus:ring-0">
+                        <span>시야각(FOV) 및 광선 추적</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="vis-hearing" checked class="rounded text-indigo-500 bg-slate-800 border-slate-600 focus:ring-0">
+                        <span>청각 감지 반경</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="vis-path" checked class="rounded text-indigo-500 bg-slate-800 border-slate-600 focus:ring-0">
+                        <span>A* 최적 경로</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="vis-astar-grid" class="rounded text-indigo-500 bg-slate-800 border-slate-600 focus:ring-0">
+                        <span>A* 탐색 노드 (Open/Closed)</span>
+                    </label>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="btn-refill-decoys" class="text-xs text-sky-400 hover:text-sky-300 transition">
+                        + 돌멩이 보충
+                    </button>
+                    <button id="btn-clear-waypoints" class="text-xs text-slate-400 hover:text-amber-400 transition underline">
+                        순찰 지점 초기화
+                    </button>
+                </div>
+            </div>
+        </div>
 
-for(const [id,unit] of Object.entries(units)) {
-  const update=()=>{
-    world.config[id]=Number($(id).value);
-    $(id+"Value").textContent=$(id).value+unit;
-    refresh();
-  };
-  $(id).addEventListener("input",update);
-  update();
-}
-$("play").addEventListener("click",()=>setPlaying(!playing));
-$("step").addEventListener("click",()=>{tick(world);refresh();});
-$("reset").addEventListener("click",loadMap);
-$("map").addEventListener("change",loadMap);
-$("move").addEventListener("click",()=>setMode("move"));
-$("wall").addEventListener("click",()=>setMode("wall"));
-$("showVision").addEventListener("change",refresh);
-$("showPath").addEventListener("change",refresh);
-board.addEventListener("click",event=>{
-  const bounds=board.getBoundingClientRect();
-  const x=Math.floor((event.clientX-bounds.left)*COLS/bounds.width);
-  const y=Math.floor((event.clientY-bounds.top)*ROWS/bounds.height);
-  if(!valid(x,y)) return;
-  const id=cell(x,y);
-  board.focus({preventScroll:true});
-  if(mode==="wall") {
-    if(world.walls.has(id)) world.walls.delete(id);
-    else if(id!==world.npc && id!==world.player && !world.patrol.includes(id)) world.walls.add(id);
-  } else if(!world.walls.has(id)) world.player=id;
-  refresh();
-});
-board.addEventListener("keydown",event=>{
-  const offset=keys[event.key.toLowerCase()];
-  if(!Array.isArray(offset)) return;
-  event.preventDefault();
-  const x=X(world.player)+offset[0],y=Y(world.player)+offset[1];
-  if(valid(x,y) && !world.walls.has(cell(x,y))) world.player=cell(x,y);
-  refresh();
-});
+        <!-- 우측: FSM 상태 모니터 & AI 설정 제어판 -->
+        <aside class="w-full lg:w-96 bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 p-4 flex flex-col gap-4 overflow-y-auto">
+            
+            <!-- 1. 실시간 FSM 상태 전이 다이어그램 -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+                        FSM 모니터 (<span id="selected-npc-label" class="text-amber-300">경비 #1</span>)
+                    </h2>
+                    <span id="npc-state-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                        순찰 (PATROL)
+                    </span>
+                </div>
 
-function showExperiment(kind) {
-  const table=document.createElement("table");
-  table.setAttribute("aria-label",kind==="range"?"시야 거리 실험 결과":"장애물 유무 실험 결과");
-  table.innerHTML="<thead><tr><th scope='col'>조건</th><th scope='col'>첫 단계 탐지</th><th scope='col'>A* 계산 경로</th></tr></thead>";
-  const body=table.createTBody();
-  for (const entry of experiment(kind)) {
-    const row=body.insertRow();
-    row.insertCell().textContent=entry.label;
-    row.insertCell().textContent=entry.detected?"탐지":"미탐지";
-    row.insertCell().textContent=entry.length===null?"경로 없음":entry.length+"칸";
-  }
-  $("results").replaceChildren(table);
-  $("conclusion").textContent=kind==="range"
-    ?"8칸 앞 목표는 10칸 시야에서만 탐지됐습니다. 출발점과 목표가 같아 계산 경로는 모두 8칸입니다."
-    :"격벽이 시야를 가렸습니다. 같은 목표까지의 A* 계산 경로는 8칸에서 16칸으로 늘었습니다.";
-}
-$("compareRange").addEventListener("click",()=>showExperiment("range"));
-$("compareWall").addEventListener("click",()=>showExperiment("wall"));
-refresh();
-requestAnimationFrame(animation);
-</script>
+                <!-- 상태 다이어그램 시각화 -->
+                <div class="grid grid-cols-3 gap-2 text-center my-2 relative">
+                    <div id="fsm-box-PATROL" class="fsm-node p-2.5 rounded-lg border-2 border-emerald-500 bg-emerald-500/15 text-emerald-300 shadow-lg shadow-emerald-500/10">
+                        <div class="text-base mb-0.5">🛡️</div>
+                        <div class="text-xs font-bold">순찰</div>
+                        <div class="text-[10px] opacity-75">Patrol</div>
+                    </div>
+                    <div id="fsm-box-SEARCH" class="fsm-node p-2.5 rounded-lg border border-slate-700 bg-slate-800/50 text-slate-400">
+                        <div class="text-base mb-0.5">🔍</div>
+                        <div class="text-xs font-bold">경계/수색</div>
+                        <div class="text-[10px] opacity-75">Search</div>
+                    </div>
+                    <div id="fsm-box-CHASE" class="fsm-node p-2.5 rounded-lg border border-slate-700 bg-slate-800/50 text-slate-400">
+                        <div class="text-base mb-0.5">🚨</div>
+                        <div class="text-xs font-bold">추적</div>
+                        <div class="text-[10px] opacity-75">Chase</div>
+                    </div>
+                </div>
+
+                <!-- 상태 전이 사유 및 실시간 센서 데이터 -->
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 space-y-1.5 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">현재 판단 근거:</span>
+                        <span id="stat-reason" class="font-medium text-slate-200 text-right">지정된 순찰 경로 이동 중</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">타겟까지 거리:</span>
+                        <span id="stat-dist" class="font-mono text-sky-400">0 px</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">시야 포착 여부 (LOS):</span>
+                        <span id="stat-los" class="font-semibold text-slate-400">미감지 (False)</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">남은 수색 시간:</span>
+                        <span id="stat-timer" class="font-mono text-amber-400">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. NPC AI 파라미터 실험 설정 -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">NPC 감각 및 행동 파라미터</h2>
+                    <button id="btn-default-params" class="text-[11px] text-indigo-400 hover:text-indigo-300">기본값 복원</button>
+                </div>
+
+                <!-- 시야 거리 -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <label for="param-vision-dist" class="text-slate-300 font-medium">시야 거리 (Vision Range)</label>
+                        <span id="val-vision-dist" class="font-mono text-sky-400 font-semibold">210 px</span>
+                    </div>
+                    <input type="range" id="param-vision-dist" min="80" max="400" value="210" class="w-full">
+                </div>
+
+                <!-- 시야각 -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <label for="param-fov" class="text-slate-300 font-medium">시야각 (FOV Angle)</label>
+                        <span id="val-fov" class="font-mono text-sky-400 font-semibold">75°</span>
+                    </div>
+                    <input type="range" id="param-fov" min="20" max="180" value="75" class="w-full">
+                </div>
+
+                <!-- 청각 반경 -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <label for="param-hearing" class="text-slate-300 font-medium">청각 감지 반경 (Hearing)</label>
+                        <span id="val-hearing" class="font-mono text-sky-400 font-semibold">130 px</span>
+                    </div>
+                    <input type="range" id="param-hearing" min="40" max="280" value="130" class="w-full">
+                </div>
+
+                <!-- 이동 속도 -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <label for="param-speed" class="text-slate-300 font-medium">기본 이동 속도 (Speed)</label>
+                        <span id="val-speed" class="font-mono text-sky-400 font-semibold">110 px/s</span>
+                    </div>
+                    <input type="range" id="param-speed" min="50" max="220" value="110" class="w-full">
+                    <p class="text-[10px] text-slate-500">* 추적 상태에서는 기본 속도의 1.45배로 가속됩니다.</p>
+                </div>
+
+                <!-- 수색 지속 시간 -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <label for="param-search-time" class="text-slate-300 font-medium">수색 지속 시간 (Search Time)</label>
+                        <span id="val-search-time" class="font-mono text-sky-400 font-semibold">4.0 초</span>
+                    </div>
+                    <input type="range" id="param-search-time" min="1" max="10" step="0.5" value="4.0" class="w-full">
+                </div>
+            </div>
+
+            <!-- 3. 행동 변화 로그 (실험 기록) -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 flex-1 flex flex-col min-h-[140px]">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">실시간 AI 상태 전이 로그</h2>
+                    <button id="btn-clear-log" class="text-[11px] text-slate-500 hover:text-slate-300">지우기</button>
+                </div>
+                <div id="ai-log" class="flex-1 overflow-y-auto space-y-1.5 text-[11px] font-mono pr-1 max-h-40">
+                    <!-- 로그 항목이 동적으로 추가됨 -->
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- 알고리즘 원리 설명 모달 (발표 및 학습용) -->
+    <div id="info-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    🧠 게임 NPC AI 핵심 알고리즘 작동 원리
+                </h3>
+                <button id="btn-close-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">✕</button>
+            </div>
+            
+            <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+                <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60">
+                    <h4 class="font-bold text-emerald-400 mb-1">1. 유한 상태 머신 (FSM: Finite State Machine)</h4>
+                    <p class="text-xs text-slate-300">
+                        NPC가 가질 수 있는 행동을 유한한 상태(<strong>순찰 → 추적 → 수색</strong>)로 정의하고, 외부 자극(시야 포착, 소음 발생, 시간 초과)이라는 <strong>전이 조건(Transition)</strong>에 따라 행동을 전환하는 의사결정 구조입니다.
+                    </p>
+                </div>
+
+                <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60">
+                    <h4 class="font-bold text-sky-400 mb-1">2. 시야각(FOV) 판정 & 광선 추적(Raycasting)</h4>
+                    <p class="text-xs text-slate-300">
+                        단순히 거리만 가까운 것이 아니라, NPC의 정면 벡터와 플레이어 방향 벡터 사이의 <strong>내적(Dot Product)</strong>을 계산해 시야각(FOV) 안에 있는지 판별합니다. 이후 장애물(벽)에 시야가 가려지는지 확인하기 위해 <strong>광선 투사(Raycast)</strong>로 가시선(Line of Sight)을 검사합니다.
+                    </p>
+                </div>
+
+                <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60">
+                    <h4 class="font-bold text-indigo-400 mb-1">3. A* (A-Star) 경로 탐색 알고리즘</h4>
+                    <p class="text-xs text-slate-300">
+                        맵을 격자(Grid) 노드로 나누고, 출발지부터 현재 노드까지의 실제 비용 <strong>G(n)</strong>과 목표지점까지의 추정 비용(맨해튼/유클리드 거리) <strong>H(n)</strong>을 합산한 <strong>F(n) = G(n) + H(n)</strong>이 최소가 되는 경로를 찾아 장애물을 지능적으로 우회합니다.
+                    </p>
+                </div>
+            </div>
+
+            <div class="pt-2 flex justify-end">
+                <button id="btn-confirm-modal" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">
+                    시뮬레이터로 돌아가기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 게임 NPC 행동 AI 잠입 시뮬레이터 핵심 로직
+         * - 게임 진행 상태 관리: TITLE(시작화면), PLAYING(플레이 중), GAMEOVER(게임오버), CLEAR(클리어)
+         * - 다수의 경비 NPC 지원 (각자 독립된 FSM 상태 및 A* 경로 보유)
+         * - 연구실/보안시설 테마 렌더링, 데이터 코어 3개, 잠금/해제 탈출구
+         * - 걷기(무소음) vs Shift 달리기(발소리 소음 파동) & 돌멩이 유인 투척
+         */
+
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const wrapper = document.getElementById('canvas-wrapper');
+
+        // 그리드 설정
+        const TILE_SIZE = 28;
+        let COLS = 30;
+        let ROWS = 18;
+        let grid = []; // 0: 바닥, 1: 메탈 벽, 2: 보안 경고 바닥 타일
+
+        // 게임 진행 상태
+        const GAME_MODES = {
+            TITLE: 'TITLE',
+            PLAYING: 'PLAYING',
+            GAMEOVER: 'GAMEOVER',
+            CLEAR: 'CLEAR'
+        };
+        let gameState = GAME_MODES.TITLE;
+        let isPaused = false;
+        let simSpeed = 1.0;
+        let currentTool = 'decoy'; // 'decoy', 'wall', 'waypoint', 'player'
+        let isMouseDown = false;
+        let wallDrawMode = 1;
+        let lastTimestamp = 0;
+        let isInfoOpen = false;
+
+        // 게임 플레이 통계 및 목표 오브젝트
+        const gameStats = {
+            timeLimit: 120,
+            remainingTime: 120,
+            elapsedTime: 0,
+            detectedCount: 0,
+            decoysLeft: 3,
+            initialDecoys: 3,
+            decoysUsed: 0,
+            footstepTimer: 0
+        };
+
+        let dataCores = []; // { x, y, collected, pulse }
+        let exitZone = { x: 0, y: 0, radius: 22, unlocked: false };
+
+        // 시각화 옵션
+        const visOptions = {
+            fov: true,
+            hearing: true,
+            path: true,
+            astarGrid: false
+        };
+
+        // NPC AI 공통 파라미터 (슬라이더로 실시간 조절 가능)
+        const aiParams = {
+            visionRange: 200,
+            fovAngle: 75,
+            hearingRadius: 130,
+            baseSpeed: 105,
+            searchDuration: 4.0
+        };
+
+        const keys = {};
+
+        // 플레이어 객체
+        const player = {
+            x: 150,
+            y: 150,
+            radius: 10,
+            walkSpeed: 135,
+            sprintSpeed: 215,
+            isSprinting: false
+        };
+
+        // 소음 파동 효과 배열
+        let noises = []; // { x, y, radius, alpha, isDecoy }
+
+        const STATES = {
+            PATROL: 'PATROL',
+            SEARCH: 'SEARCH',
+            CHASE: 'CHASE'
+        };
+
+        // 다수 경비 NPC 배열 및 현재 UI에서 모니터링 중인 NPC 인덱스
+        let npcs = [];
+        let selectedNpcIdx = 0;
+
+        function createNPC(id, name, c, r, waypointsTiles) {
+            const pos = tileToWorld(c, r);
+            return {
+                id,
+                name,
+                x: pos.x,
+                y: pos.y,
+                radius: 12,
+                angle: Math.PI,
+                state: STATES.PATROL,
+                waypoints: waypointsTiles.map(([wc, wr]) => tileToWorld(wc, wr)),
+                currentWaypointIdx: 0,
+                path: [],
+                targetPos: null,
+                searchTimer: 0,
+                pathRecalcTimer: 0,
+                pathDirty: false,
+                pathDebug: null,
+                heardNoises: new WeakSet(),
+                stateReason: '지정된 구역 순찰 중'
+            };
+        }
+
+        // 로그 출력 함수
+        function addLog(message, type = 'info') {
+            const logContainer = document.getElementById('ai-log');
+            const now = new Date();
+            const timeStr = `${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+            
+            const colors = {
+                patrol: 'text-emerald-400',
+                search: 'text-amber-400',
+                chase: 'text-rose-400',
+                info: 'text-slate-400'
+            };
+
+            const div = document.createElement('div');
+            div.className = `flex items-start gap-1.5 border-b border-slate-800/50 pb-1 ${colors[type] || colors.info}`;
+            div.innerHTML = `<span class="text-slate-600 shrink-0">[${timeStr}]</span><span>${message}</span>`;
+            
+            logContainer.prepend(div);
+            if (logContainer.children.length > 40) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        // 난이도 적용 함수
+        function applyDifficulty(diff) {
+            if (diff === 'easy') {
+                setSliderParam('param-vision-dist', 'val-vision-dist', 'visionRange', 155, ' px');
+                setSliderParam('param-fov', 'val-fov', 'fovAngle', 60, '°');
+                setSliderParam('param-hearing', 'val-hearing', 'hearingRadius', 100, ' px');
+                setSliderParam('param-speed', 'val-speed', 'baseSpeed', 90, ' px/s');
+                return 5;
+            } else if (diff === 'hard') {
+                setSliderParam('param-vision-dist', 'val-vision-dist', 'visionRange', 245, ' px');
+                setSliderParam('param-fov', 'val-fov', 'fovAngle', 90, '°');
+                setSliderParam('param-hearing', 'val-hearing', 'hearingRadius', 165, ' px');
+                setSliderParam('param-speed', 'val-speed', 'baseSpeed', 125, ' px/s');
+                return 2;
+            } else {
+                setSliderParam('param-vision-dist', 'val-vision-dist', 'visionRange', 200, ' px');
+                setSliderParam('param-fov', 'val-fov', 'fovAngle', 75, '°');
+                setSliderParam('param-hearing', 'val-hearing', 'hearingRadius', 130, ' px');
+                setSliderParam('param-speed', 'val-speed', 'baseSpeed', 105, ' px/s');
+                return 3;
+            }
+        }
+
+        function setSliderParam(id, valId, key, val, unit) {
+            const slider = document.getElementById(id);
+            const display = document.getElementById(valId);
+            if (slider && display) {
+                slider.value = val;
+                aiParams[key] = val;
+                display.textContent = `${key === 'searchDuration' ? val.toFixed(1) : val}${unit}`;
+            }
+        }
+
+        // 그리드 초기화 및 게임 스테이지 맵 생성
+        function initMap(preset = 'lab', difficulty = 'normal') {
+            COLS = Math.floor(wrapper.clientWidth / TILE_SIZE);
+            ROWS = Math.floor(wrapper.clientHeight / TILE_SIZE);
+            COLS = Math.max(20, Math.min(42, COLS));
+            ROWS = Math.max(14, Math.min(26, ROWS));
+
+            canvas.width = COLS * TILE_SIZE;
+            canvas.height = ROWS * TILE_SIZE;
+
+            grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+
+            // 외곽 보안 벽
+            for (let r = 0; r < ROWS; r++) {
+                grid[r][0] = 1;
+                grid[r][COLS - 1] = 1;
+            }
+            for (let c = 0; c < COLS; c++) {
+                grid[0][c] = 1;
+                grid[ROWS - 1][c] = 1;
+            }
+
+            const midR = Math.floor(ROWS / 2);
+            const midC = Math.floor(COLS / 2);
+
+            gameStats.initialDecoys = applyDifficulty(difficulty);
+            gameStats.decoysLeft = gameStats.initialDecoys;
+            npcs = [];
+            dataCores = [];
+
+            if (preset === 'lab') {
+                // 보안 연구실 테마 (격벽 + 연구실 방 3곳)
+                const wallC1 = Math.floor(COLS * 0.34);
+                const wallC2 = Math.floor(COLS * 0.67);
+
+                for (let r = 1; r < ROWS - 1; r++) {
+                    if (Math.abs(r - midR) > 1 && r !== 2 && r !== ROWS - 3) {
+                        grid[r][wallC1] = 1;
+                        grid[r][wallC2] = 1;
+                    }
+                }
+                for (let c = 2; c < wallC1; c++) {
+                    if (c !== Math.floor(wallC1 * 0.5)) grid[midR][c] = 1;
+                }
+                for (let c = wallC2 + 1; c < COLS - 2; c++) {
+                    if (c !== wallC2 + Math.floor((COLS - wallC2) * 0.5)) grid[midR][c] = 1;
+                }
+
+                // 보안 경고 바닥 구역 표시 (타일 타입 2)
+                for (let r = midR - 1; r <= midR + 1; r++) {
+                    for (let c = midC - 2; c <= midC + 2; c++) {
+                        if (grid[r] && grid[r][c] === 0) grid[r][c] = 2;
+                    }
+                }
+
+                setPlayerTile(2, 2);
+                const exitPos = tileToWorld(2, ROWS - 3);
+                exitZone = { x: exitPos.x, y: exitPos.y, radius: 22, unlocked: false };
+
+                // 데이터 코어 3개 배치
+                dataCores = [
+                    { ...tileToWorld(midC, 2), collected: false },
+                    { ...tileToWorld(COLS - 3, 2), collected: false },
+                    { ...tileToWorld(COLS - 3, ROWS - 3), collected: false }
+                ];
+
+                // 경비 NPC 배치
+                npcs.push(createNPC(1, '경비 #1 (Alpha)', midC, midR, [
+                    [midC, 2], [midC, ROWS - 3], [wallC1 + 1, midR], [wallC2 - 1, midR]
+                ]));
+                npcs.push(createNPC(2, '경비 #2 (Beta)', COLS - 3, 3, [
+                    [COLS - 3, 2], [COLS - 3, ROWS - 3], [wallC2 + 2, ROWS - 3], [wallC2 + 2, 2]
+                ]));
+                if (difficulty !== 'easy') {
+                    npcs.push(createNPC(3, '경비 #3 (Gamma)', 3, ROWS - 4, [
+                        [2, ROWS - 3], [wallC1 - 2, ROWS - 3], [wallC1 - 2, midR + 2], [2, midR + 2]
+                    ]));
+                }
+            } else if (preset === 'vault') {
+                // 중앙 금고동 (미로형 격벽)
+                for (let c = 4; c < COLS - 4; c += 4) {
+                    for (let r = 1; r < ROWS - 3; r++) {
+                        grid[r][c] = 1;
+                    }
+                }
+                for (let c = 6; c < COLS - 4; c += 4) {
+                    for (let r = 3; r < ROWS - 1; r++) {
+                        grid[r][c] = 1;
+                    }
+                }
+
+                setPlayerTile(1, 1);
+                const exitPos = tileToWorld(1, ROWS - 2);
+                exitZone = { x: exitPos.x, y: exitPos.y, radius: 22, unlocked: false };
+
+                dataCores = [
+                    { ...tileToWorld(COLS - 2, 1), collected: false },
+                    { ...tileToWorld(midC, midR), collected: false },
+                    { ...tileToWorld(COLS - 2, ROWS - 2), collected: false }
+                ];
+
+                npcs.push(createNPC(1, '경비 #1 (Alpha)', COLS - 2, 2, [
+                    [COLS - 2, 1], [COLS - 2, ROWS - 2], [COLS - 6, ROWS - 2]
+                ]));
+                npcs.push(createNPC(2, '경비 #2 (Beta)', midC, 2, [
+                    [midC, 1], [midC, ROWS - 2], [midC - 2, ROWS - 2]
+                ]));
+                if (difficulty !== 'easy') {
+                    npcs.push(createNPC(3, '경비 #3 (Gamma)', 5, ROWS - 2, [
+                        [3, ROWS - 2], [7, ROWS - 2], [7, 2]
+                    ]));
+                }
+            } else {
+                // 중앙 통제 광장 (기둥 엄폐물)
+                const pillars = [
+                    [Math.floor(ROWS * 0.28), Math.floor(COLS * 0.28)],
+                    [Math.floor(ROWS * 0.28), Math.floor(COLS * 0.72)],
+                    [Math.floor(ROWS * 0.72), Math.floor(COLS * 0.28)],
+                    [Math.floor(ROWS * 0.72), Math.floor(COLS * 0.72)],
+                    [midR, midC]
+                ];
+                pillars.forEach(([pr, pc]) => {
+                    if (grid[pr] && grid[pr][pc] !== undefined) {
+                        grid[pr][pc] = 1;
+                        if (grid[pr + 1]) grid[pr + 1][pc] = 1;
+                        if (grid[pr][pc + 1] !== undefined) grid[pr][pc + 1] = 1;
+                    }
+                });
+
+                setPlayerTile(2, midR);
+                const exitPos = tileToWorld(2, 2);
+                exitZone = { x: exitPos.x, y: exitPos.y, radius: 22, unlocked: false };
+
+                dataCores = [
+                    { ...tileToWorld(COLS - 3, 2), collected: false },
+                    { ...tileToWorld(COLS - 3, ROWS - 3), collected: false },
+                    { ...tileToWorld(midC, 2), collected: false }
+                ];
+
+                npcs.push(createNPC(1, '경비 #1 (Alpha)', COLS - 4, midR, [
+                    [midC, 2], [COLS - 3, midR], [midC, ROWS - 3], [3, midR]
+                ]));
+                npcs.push(createNPC(2, '경비 #2 (Beta)', midC, ROWS - 3, [
+                    [3, ROWS - 3], [COLS - 3, ROWS - 3], [COLS - 3, 2]
+                ]));
+                if (difficulty !== 'easy') {
+                    npcs.push(createNPC(3, '경비 #3 (Gamma)', midC, 3, [
+                        [3, 3], [COLS - 4, 3], [midC, midR - 2]
+                    ]));
+                }
+            }
+
+            validateMapPlacements();
+
+            // 게임 통계 초기화
+            gameStats.timeLimit = 120;
+            gameStats.remainingTime = 120;
+            gameStats.elapsedTime = 0;
+            gameStats.detectedCount = 0;
+            gameStats.decoysUsed = 0;
+            gameStats.footstepTimer = 0;
+            player.isSprinting = false;
+            noises = [];
+
+            // 관찰 대상 셀렉터 동기화
+            const npcSel = document.getElementById('npc-selector');
+            npcSel.innerHTML = '';
+            npcs.forEach((n, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = `관찰 대상: ${n.name}`;
+                npcSel.appendChild(opt);
+            });
+            selectedNpcIdx = 0;
+
+            updateHUD();
+            updateFSMUI();
+            addLog(`작전 구역 [${preset.toUpperCase()}] 배치 완료 (경비 ${npcs.length}명)`, 'info');
+        }
+
+        function tileToWorld(c, r) {
+            return {
+                x: c * TILE_SIZE + TILE_SIZE / 2,
+                y: r * TILE_SIZE + TILE_SIZE / 2
+            };
+        }
+
+        function worldToTile(x, y) {
+            return {
+                c: Math.max(0, Math.min(COLS - 1, Math.floor(x / TILE_SIZE))),
+                r: Math.max(0, Math.min(ROWS - 1, Math.floor(y / TILE_SIZE)))
+            };
+        }
+
+        function setPlayerTile(c, r) {
+            const pos = tileToWorld(c, r);
+            player.x = pos.x;
+            player.y = pos.y;
+        }
+
+        function isWalkable(c, r) {
+            if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+            return grid[r][c] !== 1;
+        }
+
+        function nearestTile(c, r, allowed) {
+            if (allowed(c, r)) return { c, r };
+            let best = null;
+            let bestDistance = Infinity;
+            for (let row = 0; row < ROWS; row++) {
+                for (let col = 0; col < COLS; col++) {
+                    const distance = Math.abs(col - c) + Math.abs(row - r);
+                    if (distance >= bestDistance || !allowed(col, row)) continue;
+                    best = { c: col, r: row };
+                    bestDistance = distance;
+                }
+            }
+            return best;
+        }
+
+        const movementDirections = [
+            { dc: 0, dr: -1, cost: 1 },
+            { dc: 1, dr: 0, cost: 1 },
+            { dc: 0, dr: 1, cost: 1 },
+            { dc: -1, dr: 0, cost: 1 },
+            { dc: 1, dr: -1, cost: Math.SQRT2 },
+            { dc: 1, dr: 1, cost: Math.SQRT2 },
+            { dc: -1, dr: 1, cost: Math.SQRT2 },
+            { dc: -1, dr: -1, cost: Math.SQRT2 }
+        ];
+        const tileKey = (c, r) => r * COLS + c;
+
+        function validateMapPlacements() {
+            const spawn = worldToTile(player.x, player.y);
+            const start = nearestTile(spawn.c, spawn.r, isWalkable);
+            if (!start) return;
+            if (!isWalkable(spawn.c, spawn.r)) setPlayerTile(start.c, start.r);
+
+            const queue = [start];
+            const reachable = new Set([tileKey(start.c, start.r)]);
+            for (let i = 0; i < queue.length; i++) {
+                const { c, r } = queue[i];
+                for (const { dc, dr } of movementDirections.slice(0, 4)) {
+                    const nextC = c + dc;
+                    const nextR = r + dr;
+                    const id = tileKey(nextC, nextR);
+                    if (!isWalkable(nextC, nextR) || reachable.has(id)) continue;
+                    queue.push({ c: nextC, r: nextR });
+                    reachable.add(id);
+                }
+            }
+
+            const occupied = new Set([tileKey(start.c, start.r)]);
+            const isReachable = (c, r) => isWalkable(c, r) && reachable.has(tileKey(c, r));
+            const available = (c, r) => isReachable(c, r) && !occupied.has(tileKey(c, r));
+            for (const object of [exitZone, ...dataCores, ...npcs]) {
+                const { c, r } = worldToTile(object.x, object.y);
+                const tile = nearestTile(c, r, available);
+                if (!tile) continue;
+                occupied.add(tileKey(tile.c, tile.r));
+                if (tile.c !== c || tile.r !== r) Object.assign(object, tileToWorld(tile.c, tile.r));
+            }
+            for (const npc of npcs) {
+                npc.waypoints = npc.waypoints.map(point => {
+                    const { c, r } = worldToTile(point.x, point.y);
+                    const tile = nearestTile(c, r, isReachable);
+                    return tileToWorld(tile.c, tile.r);
+                });
+            }
+        }
+
+        function computeAStar(startX, startY, goalX, goalY, npc = null) {
+            if (npc) npc.pathDebug = null;
+            const start = worldToTile(startX, startY);
+            const target = worldToTile(goalX, goalY);
+            if (!isWalkable(start.c, start.r) || !isWalkable(target.c, target.r)) return null;
+            const startId = tileKey(start.c, start.r);
+            const targetId = tileKey(target.c, target.r);
+            const heuristic = (c, r) => {
+                const dx = Math.abs(target.c - c);
+                const dy = Math.abs(target.r - r);
+                const diagonal = Math.min(dx, dy);
+                return Math.max(dx, dy) - diagonal + diagonal * Math.SQRT2;
+            };
+            const open = new Map([[startId, { ...start, f: heuristic(start.c, start.r) }]]);
+            const closed = [];
+            const parents = new Map();
+            const costs = new Map([[startId, 0]]);
+            while (open.size) {
+                let current;
+                for (const entry of open) {
+                    if (!current || entry[1].f < current[1].f) current = entry;
+                }
+                const [id, { c, r }] = current;
+                open.delete(id);
+                if (id === targetId) {
+                    if (npc) npc.pathDebug = { openSet: [...open.values()], closedSet: closed };
+                    const path = [];
+                    for (let node = id; node !== startId; node = parents.get(node)) {
+                        path.push(tileToWorld(node % COLS, Math.floor(node / COLS)));
+                    }
+                    path.reverse();
+                    if (path.length) {
+                        const center = tileToWorld(start.c, start.r);
+                        if (npc && !canMoveStraight(npc, startX, startY, path[0])) path.unshift(center);
+                    } else if (Math.hypot(startX - goalX, startY - goalY) > 0.1) {
+                        path.push({ x: goalX, y: goalY });
+                    }
+                    return path;
+                }
+                closed.push({ c, r });
+
+                for (const { dc, dr, cost } of movementDirections) {
+                    const nc = c + dc;
+                    const nr = r + dr;
+                    if (!isWalkable(nc, nr)) continue;
+                    if (dc && dr && (!isWalkable(c + dc, r) || !isWalkable(c, r + dr))) continue;
+                    const nextId = tileKey(nc, nr);
+                    const nextCost = costs.get(id) + cost;
+                    if (nextCost >= (costs.get(nextId) ?? Infinity) - 1e-9) continue;
+                    costs.set(nextId, nextCost);
+                    parents.set(nextId, id);
+                    open.set(nextId, { c: nc, r: nr, f: nextCost + heuristic(nc, nr) });
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Raycasting (광선 투사)
+         */
+        function castRay(x, y, angle, maxDist) {
+            const step = 4;
+            const cos = Math.cos(angle);
+            const sin = Math.sin(angle);
+
+            for (let d = 0; d <= maxDist; d += step) {
+                const rx = x + cos * d;
+                const ry = y + sin * d;
+                const { c, r } = worldToTile(rx, ry);
+                if (!isWalkable(c, r)) {
+                    return { x: rx, y: ry, dist: d, hitWall: true };
+                }
+            }
+            return { x: x + cos * maxDist, y: y + sin * maxDist, dist: maxDist, hitWall: false };
+        }
+
+        /**
+         * 개별 NPC의 시야각(FOV) & 가시선(LOS) 판정
+         */
+        function canNpcSeePlayer(npcObj) {
+            const dx = player.x - npcObj.x;
+            const dy = player.y - npcObj.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist > aiParams.visionRange) return false;
+
+            const angleToPlayer = Math.atan2(dy, dx);
+            let angleDiff = angleToPlayer - npcObj.angle;
+            while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+            while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+            const halfFovRad = (aiParams.fovAngle * Math.PI / 180) / 2;
+            if (Math.abs(angleDiff) > halfFovRad) return false;
+
+            const ray = castRay(npcObj.x, npcObj.y, angleToPlayer, dist);
+            return !ray.hitWall;
+        }
+
+        // 개별 NPC의 FSM 상태 전환
+        function changeNpcState(npcObj, newState, reason) {
+            if (npcObj.state !== newState) {
+                const stateNames = {
+                    PATROL: '순찰',
+                    SEARCH: '수색',
+                    CHASE: '추적'
+                };
+                if (newState === STATES.CHASE) {
+                    gameStats.detectedCount++;
+                }
+                addLog(`[${npcObj.name}] ${stateNames[npcObj.state]} ➔ ${stateNames[newState]} (${reason})`, newState.toLowerCase());
+                npcObj.state = newState;
+            }
+            npcObj.stateReason = reason;
+            if (npcs[selectedNpcIdx] === npcObj) {
+                updateFSMUI();
+            }
+        }
+
+        // 우측 FSM UI 업데이트 (관찰 대상 NPC 기준)
+        function updateFSMUI() {
+            const targetNpc = npcs[selectedNpcIdx];
+            if (!targetNpc) return;
+
+            document.getElementById('selected-npc-label').textContent = targetNpc.name;
+            const badge = document.getElementById('npc-state-badge');
+            const boxes = {
+                PATROL: document.getElementById('fsm-box-PATROL'),
+                SEARCH: document.getElementById('fsm-box-SEARCH'),
+                CHASE: document.getElementById('fsm-box-CHASE')
+            };
+
+            Object.values(boxes).forEach(box => {
+                box.className = 'fsm-node p-2.5 rounded-lg border border-slate-700 bg-slate-800/40 text-slate-500 opacity-60';
+            });
+
+            if (targetNpc.state === STATES.PATROL) {
+                badge.textContent = '순찰 (PATROL)';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                boxes.PATROL.className = 'fsm-node p-2.5 rounded-lg border-2 border-emerald-500 bg-emerald-500/15 text-emerald-300 shadow-lg shadow-emerald-500/10 scale-105';
+            } else if (targetNpc.state === STATES.SEARCH) {
+                badge.textContent = '경계/수색 (SEARCH)';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                boxes.SEARCH.className = 'fsm-node p-2.5 rounded-lg border-2 border-amber-500 bg-amber-500/15 text-amber-300 shadow-lg shadow-amber-500/10 scale-105';
+            } else if (targetNpc.state === STATES.CHASE) {
+                badge.textContent = '추적 (CHASE)';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse';
+                boxes.CHASE.className = 'fsm-node p-2.5 rounded-lg border-2 border-rose-500 bg-rose-500/15 text-rose-300 shadow-lg shadow-rose-500/10 scale-105';
+            }
+        }
+
+        // HUD 업데이트
+        function updateHUD() {
+            const collectedCount = dataCores.filter(c => c.collected).length;
+            document.getElementById('hud-cores').textContent = `${collectedCount} / ${dataCores.length}`;
+            document.getElementById('hud-decoys').textContent = gameStats.decoysLeft;
+
+            const mins = Math.floor(Math.max(0, gameStats.remainingTime) / 60);
+            const secs = Math.floor(Math.max(0, gameStats.remainingTime) % 60);
+            const timeEl = document.getElementById('hud-time');
+            timeEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            timeEl.className = gameStats.remainingTime <= 20 
+                ? 'font-mono font-bold text-rose-400 animate-pulse' 
+                : 'font-mono font-bold text-emerald-400';
+
+            // 상단 은신 상태 배지
+            const pill = document.getElementById('stealth-status-pill');
+            const anyChasing = npcs.some(n => n.state === STATES.CHASE);
+            const anySearching = npcs.some(n => n.state === STATES.SEARCH);
+
+            if (anyChasing) {
+                pill.textContent = '🚨 발각됨 (추격 중!)';
+                pill.className = 'px-1.5 py-0.2 rounded bg-rose-500/30 text-rose-300 text-[10px] font-bold animate-pulse';
+            } else if (anySearching) {
+                pill.textContent = '⚠️ 경계 태세 (수색 중)';
+                pill.className = 'px-1.5 py-0.2 rounded bg-amber-500/30 text-amber-300 text-[10px] font-bold';
+            } else {
+                pill.textContent = '🛡️ 은신 양호';
+                pill.className = 'px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[10px]';
+            }
+        }
+
+        // 돌멩이 유인 투척 함수
+        function throwDecoy(targetX, targetY) {
+            if (gameState !== GAME_MODES.PLAYING || isPaused || isInfoOpen) return;
+            if (gameStats.decoysLeft <= 0) {
+                addLog('남은 돌멩이가 없습니다! 하단 [+ 돌멩이 보충]을 눌러 보충할 수 있습니다.', 'info');
+                return;
+            }
+            gameStats.decoysLeft--;
+            gameStats.decoysUsed++;
+            noises.push({ x: targetX, y: targetY, radius: 10, alpha: 1.0, isDecoy: true });
+            addLog(`🪨 돌멩이 투척! (${Math.round(targetX)}, ${Math.round(targetY)})에 유인 소음 발생`, 'search');
+            updateHUD();
+        }
+
+        // 게임 오버 / 클리어 트리거
+        function triggerGameOver(reason) {
+            gameState = GAME_MODES.GAMEOVER;
+            document.getElementById('gameover-reason').textContent = reason;
+            
+            const mins = Math.floor(gameStats.elapsedTime / 60);
+            const secs = Math.floor(gameStats.elapsedTime % 60);
+            document.getElementById('go-time').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            document.getElementById('go-detected').textContent = `${gameStats.detectedCount} 회`;
+            const collectedCount = dataCores.filter(c => c.collected).length;
+            document.getElementById('go-cores').textContent = `${collectedCount} / ${dataCores.length}`;
+
+            document.getElementById('overlay-gameover').classList.remove('hidden');
+            addLog(`❌ 게임 오버: ${reason}`, 'chase');
+        }
+
+        function triggerStageClear() {
+            gameState = GAME_MODES.CLEAR;
+            const mins = Math.floor(gameStats.elapsedTime / 60);
+            const secs = Math.floor(gameStats.elapsedTime % 60);
+            document.getElementById('clear-time').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            document.getElementById('clear-detected').textContent = `${gameStats.detectedCount} 회`;
+            document.getElementById('clear-decoys').textContent = `${gameStats.decoysLeft} 개`;
+
+            // 점수 계산 (기본 1000 + 남은시간 보너스 + 미발각 보너스 + 남은 돌멩이)
+            const timeBonus = Math.floor(gameStats.remainingTime) * 10;
+            const stealthBonus = Math.max(0, 500 - gameStats.detectedCount * 150);
+            const decoyBonus = Math.max(0, gameStats.initialDecoys - gameStats.decoysUsed) * 50;
+            const totalScore = 1000 + timeBonus + stealthBonus + decoyBonus;
+
+            document.getElementById('clear-score').textContent = `${totalScore.toLocaleString()} PTS`;
+            document.getElementById('overlay-clear').classList.remove('hidden');
+            addLog(`🏆 스테이지 클리어! 최종 점수: ${totalScore}점`, 'patrol');
+        }
+
+        // 플레이어 이동 및 상호작용 업데이트
+        function updatePlayer(dt) {
+            let vx = 0;
+            let vy = 0;
+            if (keys['KeyW'] || keys['ArrowUp']) vy -= 1;
+            if (keys['KeyS'] || keys['ArrowDown']) vy += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) vx -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) vx += 1;
+
+            player.isSprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']) && (vx !== 0 || vy !== 0);
+            const currentSpeed = player.isSprinting ? player.sprintSpeed : player.walkSpeed;
+
+            if (vx !== 0 || vy !== 0) {
+                const len = Math.hypot(vx, vy);
+                vx = (vx / len) * currentSpeed * dt;
+                vy = (vy / len) * currentSpeed * dt;
+                moveWithWallCollision(player, vx, vy);
+
+                // 달리기 시 주기적으로 발소리 소음 파동 생성
+                if (player.isSprinting) {
+                    gameStats.footstepTimer -= dt;
+                    if (gameStats.footstepTimer <= 0) {
+                        noises.push({ x: player.x, y: player.y, radius: 6, alpha: 0.75, isDecoy: false });
+                        gameStats.footstepTimer = 0.32;
+                    }
+                }
+            }
+
+            // 데이터 코어 획득 판정
+            let allCollected = true;
+            dataCores.forEach((core, idx) => {
+                if (!core.collected) {
+                    const d = Math.hypot(player.x - core.x, player.y - core.y);
+                    if (d <= player.radius + 14) {
+                        core.collected = true;
+                        addLog(`💎 데이터 코어 #${idx + 1} 회수 완료!`, 'patrol');
+                    } else {
+                        allCollected = false;
+                    }
+                }
+            });
+
+            // 모든 코어 수집 시 탈출구 개방
+            if (allCollected && !exitZone.unlocked) {
+                exitZone.unlocked = true;
+                addLog('🔓 모든 코어 확보! 보안 탈출구가 개방되었습니다!', 'patrol');
+            }
+
+            // 탈출구 도달 판정
+            if (exitZone.unlocked) {
+                const distToExit = Math.hypot(player.x - exitZone.x, player.y - exitZone.y);
+                if (distToExit <= exitZone.radius) {
+                    triggerStageClear();
+                }
+            }
+        }
+
+        function moveWithWallCollision(entity, dx, dy) {
+            const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (TILE_SIZE / 4)));
+            for (let i = 0; i < steps; i++) {
+                const nextX = entity.x + dx / steps;
+                const nextY = entity.y + dy / steps;
+                if (fitsAt(entity, nextX, entity.y)) entity.x = nextX;
+                if (fitsAt(entity, entity.x, nextY)) entity.y = nextY;
+            }
+        }
+
+        function fitsAt(entity, x, y) {
+            const radius = entity.radius * 0.8;
+            for (const dx of [-radius, radius]) {
+                for (const dy of [-radius, radius]) {
+                    const c = Math.floor((x + dx) / TILE_SIZE);
+                    const r = Math.floor((y + dy) / TILE_SIZE);
+                    if (!isWalkable(c, r)) return false;
+                }
+            }
+            return true;
+        }
+
+        function canMoveStraight(entity, x, y, target) {
+            const dx = target.x - x;
+            const dy = target.y - y;
+            const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (TILE_SIZE / 8)));
+            for (let step = 1; step <= steps; step++) {
+                if (!fitsAt(entity, x + dx * step / steps, y + dy * step / steps)) return false;
+            }
+            return true;
+        }
+
+        function followNpcPath(npcObj, dt, speed) {
+            if (!npcObj.path || npcObj.path.length === 0) return true;
+
+            const target = npcObj.path[0];
+            const dx = target.x - npcObj.x;
+            const dy = target.y - npcObj.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < 0.1) {
+                npcObj.path.shift();
+                return npcObj.path.length === 0;
+            }
+
+            const desiredAngle = Math.atan2(dy, dx);
+            let diff = desiredAngle - npcObj.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            npcObj.angle += diff * Math.min(1, dt * 10);
+
+            const moveDist = Math.min(dist, speed * dt);
+            const oldX = npcObj.x;
+            const oldY = npcObj.y;
+            moveWithWallCollision(npcObj, (dx / dist) * moveDist, (dy / dist) * moveDist);
+            if (moveDist > 0 && Math.hypot(npcObj.x - oldX, npcObj.y - oldY) < 1e-6) {
+                npcObj.path = [];
+                npcObj.pathDirty = true;
+            }
+            return false;
+        }
+
+        function planNpcPath(npc, target, interval) {
+            const targetTile = worldToTile(target.x, target.y);
+            const walkable = nearestTile(targetTile.c, targetTile.r, isWalkable);
+            const goal = walkable && (walkable.c === targetTile.c && walkable.r === targetTile.r ? target : tileToWorld(walkable.c, walkable.r));
+            npc.pathDebug = null;
+            npc.path = goal ? computeAStar(npc.x, npc.y, goal.x, goal.y, npc) : null;
+            npc.pathDirty = false;
+            npc.pathRecalcTimer = interval;
+        }
+
+        // 모든 경비 NPC AI 업데이트
+        function updateAllNPCs(dt) {
+            npcs.forEach((npcObj, idx) => {
+                if (gameState !== GAME_MODES.PLAYING) return;
+                const isSelected = idx === selectedNpcIdx;
+                const seesPlayer = canNpcSeePlayer(npcObj);
+                const distToPlayer = Math.hypot(player.x - npcObj.x, player.y - npcObj.y);
+
+                // 플레이어 체포(접촉) 판정
+                if (gameState === GAME_MODES.PLAYING && distToPlayer <= npcObj.radius + player.radius - 2) {
+                    triggerGameOver(`${npcObj.name}에게 포획되었습니다!`);
+                    return;
+                }
+
+                // 청각 감지
+                let heardNoise = null;
+                for (const n of noises) {
+                    if (n.alpha > 0.25 && !npcObj.heardNoises.has(n)) {
+                        const d = Math.hypot(n.x - npcObj.x, n.y - npcObj.y);
+                        if (d <= aiParams.hearingRadius + n.radius * 0.45) {
+                            heardNoise = n;
+                            break;
+                        }
+                    }
+                }
+
+                // FSM 전이 판단
+                if (seesPlayer) {
+                    if (npcObj.state !== STATES.CHASE) npcObj.pathDirty = true;
+                    npcObj.targetPos = { x: player.x, y: player.y };
+                    changeNpcState(npcObj, STATES.CHASE, '시야각(FOV) 내 침입자 포착');
+                } else if (npcObj.state === STATES.CHASE && !seesPlayer) {
+                    npcObj.searchTimer = aiParams.searchDuration;
+                    npcObj.pathDirty = true;
+                    changeNpcState(npcObj, STATES.SEARCH, '시야 이탈 ➔ 마지막 목격 지점 수색');
+                } else if (heardNoise) {
+                    npcObj.heardNoises.add(heardNoise);
+                    npcObj.targetPos = { x: heardNoise.x, y: heardNoise.y };
+                    npcObj.searchTimer = aiParams.searchDuration;
+                    npcObj.pathDirty = true;
+                    const noiseType = heardNoise.isDecoy ? '돌멩이 투척음' : '달리기 발소리';
+                    changeNpcState(npcObj, STATES.SEARCH, `청각 반경 내 ${noiseType} 감지`);
+                }
+
+                npcObj.pathRecalcTimer -= dt;
+
+                if (npcObj.state === STATES.PATROL && npcObj.waypoints.length > 0) {
+                    const wp = npcObj.waypoints[npcObj.currentWaypointIdx];
+                    if (npcObj.pathDirty || npcObj.pathRecalcTimer <= 0) {
+                        planNpcPath(npcObj, wp, 0.85);
+                    }
+                    if (npcObj.path && followNpcPath(npcObj, dt, aiParams.baseSpeed)) {
+                        npcObj.currentWaypointIdx = (npcObj.currentWaypointIdx + 1) % npcObj.waypoints.length;
+                        npcObj.pathDirty = true;
+                    }
+                } else if (npcObj.state === STATES.CHASE) {
+                    if (npcObj.pathDirty || npcObj.pathRecalcTimer <= 0) planNpcPath(npcObj, npcObj.targetPos, 0.22);
+                    followNpcPath(npcObj, dt, aiParams.baseSpeed * 1.45);
+                } else if (npcObj.state === STATES.SEARCH) {
+                    if (npcObj.pathDirty) planNpcPath(npcObj, npcObj.targetPos, 0);
+                    const waiting = followNpcPath(npcObj, dt, aiParams.baseSpeed * 1.15);
+                    if (waiting) {
+                        npcObj.searchTimer -= dt;
+                        npcObj.angle += Math.sin(gameStats.elapsedTime * 5 + idx) * 2.2 * dt;
+
+                        if (npcObj.searchTimer <= 0) {
+                            changeNpcState(npcObj, STATES.PATROL, '수색 종료 (이상 없음) ➔ 순찰 복귀');
+                            npcObj.path = [];
+                            npcObj.pathDebug = null;
+                            npcObj.pathDirty = true;
+                        }
+                    }
+                }
+
+                // 관찰 대상 NPC의 실시간 센서 데이터 패널 갱신
+                if (isSelected) {
+                    document.getElementById('stat-reason').textContent = npcObj.stateReason;
+                    document.getElementById('stat-dist').textContent = `${Math.round(distToPlayer)} px`;
+                    
+                    const losEl = document.getElementById('stat-los');
+                    if (seesPlayer) {
+                        losEl.textContent = '포착됨 (TRUE)';
+                        losEl.className = 'font-bold text-rose-400';
+                    } else {
+                        losEl.textContent = '미감지 (FALSE)';
+                        losEl.className = 'font-semibold text-slate-400';
+                    }
+
+                    document.getElementById('stat-timer').textContent = 
+                        npcObj.state === STATES.SEARCH ? `${Math.max(0, npcObj.searchTimer).toFixed(1)} 초` : '-';
+                }
+            });
+        }
+
+        function updateNoises(dt) {
+            for (let i = noises.length - 1; i >= 0; i--) {
+                const n = noises[i];
+                n.radius += (n.isDecoy ? 155 : 115) * dt;
+                n.alpha -= (n.isDecoy ? 0.65 : 0.85) * dt;
+                if (n.alpha <= 0) {
+                    noises.splice(i, 1);
+                }
+            }
+        }
+
+        // 연구실/보안시설 테마 렌더링
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. 연구실 타일 바닥 패턴
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const x = c * TILE_SIZE;
+                    const y = r * TILE_SIZE;
+
+                    if (grid[r][c] === 2) {
+                        // 보안 구역 경고 바닥 타일
+                        ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
+                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                        ctx.strokeStyle = 'rgba(245, 158, 11, 0.18)';
+                        ctx.strokeRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                    } else if (grid[r][c] === 0) {
+                        // 체커보드 연구실 바닥 패널
+                        ctx.fillStyle = (r + c) % 2 === 0 ? '#0b1120' : '#0e1629';
+                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                    }
+                }
+            }
+
+            // 미세 그리드 라인
+            ctx.strokeStyle = 'rgba(30, 41, 59, 0.5)';
+            ctx.lineWidth = 1;
+            for (let r = 0; r <= ROWS; r++) {
+                ctx.beginPath();
+                ctx.moveTo(0, r * TILE_SIZE);
+                ctx.lineTo(canvas.width, r * TILE_SIZE);
+                ctx.stroke();
+            }
+            for (let c = 0; c <= COLS; c++) {
+                ctx.beginPath();
+                ctx.moveTo(c * TILE_SIZE, 0);
+                ctx.lineTo(c * TILE_SIZE, canvas.height);
+                ctx.stroke();
+            }
+
+            // 2. A* 탐색 노드 시각화
+            const pathDebug = npcs[selectedNpcIdx]?.pathDebug;
+            if (visOptions.astarGrid && pathDebug) {
+                ctx.fillStyle = 'rgba(244, 63, 94, 0.16)';
+                pathDebug.closedSet.forEach(n => {
+                    ctx.fillRect(n.c * TILE_SIZE + 2, n.r * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                });
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+                pathDebug.openSet.forEach(n => {
+                    ctx.fillRect(n.c * TILE_SIZE + 2, n.r * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                });
+            }
+
+            // 3. 입체감 있는 메탈 벽면 렌더링
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (grid[r][c] === 1) {
+                        const x = c * TILE_SIZE;
+                        const y = r * TILE_SIZE;
+
+                        // 벽 하단 그림자
+                        ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+                        ctx.fillRect(x + 3, y + 4, TILE_SIZE, TILE_SIZE);
+
+                        // 메탈 본체
+                        ctx.fillStyle = '#1e293b';
+                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+
+                        // 상단 하이라이트 베벨
+                        ctx.fillStyle = '#334155';
+                        ctx.fillRect(x, y, TILE_SIZE, 4);
+
+                        // 메탈 패널 테두리 및 리벳 디테일
+                        ctx.strokeStyle = '#475569';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(x + 0.5, y + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
+
+                        ctx.fillStyle = '#64748b';
+                        ctx.fillRect(x + 3, y + 3, 2, 2);
+                        ctx.fillRect(x + TILE_SIZE - 5, y + 3, 2, 2);
+                    }
+                }
+            }
+
+            // 4. 탈출구 (Exit Zone) 렌더링
+            const pulse = Math.sin(performance.now() * 0.005) * 3;
+            ctx.beginPath();
+            ctx.arc(exitZone.x, exitZone.y, exitZone.radius + pulse, 0, Math.PI * 2);
+            ctx.fillStyle = exitZone.unlocked ? 'rgba(16, 185, 129, 0.22)' : 'rgba(100, 116, 139, 0.15)';
+            ctx.fill();
+            ctx.strokeStyle = exitZone.unlocked ? '#10b981' : '#64748b';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 3]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = exitZone.unlocked ? '#6ee7b7' : '#94a3b8';
+            ctx.font = 'bold 10px "Noto Sans KR"';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(exitZone.unlocked ? 'EXIT 개방' : 'EXIT 잠금', exitZone.x, exitZone.y);
+
+            // 5. 목표 아이템: 빛나는 데이터 코어 렌더링
+            dataCores.forEach((core, idx) => {
+                if (core.collected) return;
+                const glow = Math.sin(performance.now() * 0.006 + idx) * 3;
+
+                // 외곽 후광
+                ctx.beginPath();
+                ctx.arc(core.x, core.y, 13 + glow, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(34, 211, 238, 0.18)';
+                ctx.fill();
+
+                // 다이아몬드 코어 형태
+                ctx.save();
+                ctx.translate(core.x, core.y);
+                ctx.rotate(performance.now() * 0.002);
+                ctx.fillStyle = '#06b6d4';
+                ctx.strokeStyle = '#cffafe';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(0, -8);
+                ctx.lineTo(8, 0);
+                ctx.lineTo(0, 8);
+                ctx.lineTo(-8, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 6. 선택된 관찰 대상 NPC의 순찰 지점 표시
+            const selectedNpc = npcs[selectedNpcIdx];
+            if (selectedNpc) {
+                selectedNpc.waypoints.forEach((wp, idx) => {
+                    const isCurrent = idx === selectedNpc.currentWaypointIdx && selectedNpc.state === STATES.PATROL;
+                    ctx.beginPath();
+                    ctx.arc(wp.x, wp.y, 6, 0, Math.PI * 2);
+                    ctx.fillStyle = isCurrent ? 'rgba(16, 185, 129, 0.35)' : 'rgba(148, 163, 184, 0.15)';
+                    ctx.fill();
+                    ctx.strokeStyle = isCurrent ? '#10b981' : '#475569';
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = isCurrent ? '#6ee7b7' : '#64748b';
+                    ctx.font = 'bold 9px Inter';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(idx + 1, wp.x, wp.y);
+                });
+            }
+
+            // 7. 모든 NPC의 A* 경로, 청각 반경, 시야각 렌더링
+            npcs.forEach((npcObj, idx) => {
+                const isSelected = idx === selectedNpcIdx;
+
+                // A* 최적 경로
+                if (visOptions.path && npcObj.path?.length) {
+                    ctx.beginPath();
+                    ctx.moveTo(npcObj.x, npcObj.y);
+                    npcObj.path.forEach(pt => ctx.lineTo(pt.x, pt.y));
+                    
+                    const pathColors = {
+                        PATROL: isSelected ? 'rgba(16, 185, 129, 0.7)' : 'rgba(16, 185, 129, 0.25)',
+                        SEARCH: 'rgba(245, 158, 11, 0.75)',
+                        CHASE: 'rgba(244, 63, 94, 0.85)'
+                    };
+                    ctx.strokeStyle = pathColors[npcObj.state];
+                    ctx.lineWidth = isSelected ? 2.5 : 1.5;
+                    ctx.setLineDash([4, 4]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                // 청각 감지 반경
+                if (visOptions.hearing) {
+                    ctx.beginPath();
+                    ctx.arc(npcObj.x, npcObj.y, aiParams.hearingRadius, 0, Math.PI * 2);
+                    ctx.strokeStyle = isSelected ? 'rgba(129, 140, 248, 0.35)' : 'rgba(129, 140, 248, 0.15)';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([4, 4]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                // Raycasting 시야각 원뿔
+                if (visOptions.fov) {
+                    const halfFov = (aiParams.fovAngle * Math.PI / 180) / 2;
+                    const rayCount = Math.max(20, Math.floor(aiParams.fovAngle * 0.7));
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(npcObj.x, npcObj.y);
+                    for (let i = 0; i <= rayCount; i++) {
+                        const rayAngle = npcObj.angle - halfFov + (i / rayCount) * (halfFov * 2);
+                        const hit = castRay(npcObj.x, npcObj.y, rayAngle, aiParams.visionRange);
+                        ctx.lineTo(hit.x, hit.y);
+                    }
+                    ctx.closePath();
+
+                    const fovFill = {
+                        PATROL: 'rgba(16, 185, 129, 0.14)',
+                        SEARCH: 'rgba(245, 158, 11, 0.22)',
+                        CHASE: 'rgba(244, 63, 94, 0.28)'
+                    };
+                    const fovStroke = {
+                        PATROL: 'rgba(16, 185, 129, 0.4)',
+                        SEARCH: 'rgba(245, 158, 11, 0.55)',
+                        CHASE: 'rgba(244, 63, 94, 0.7)'
+                    };
+
+                    ctx.fillStyle = fovFill[npcObj.state];
+                    ctx.fill();
+                    ctx.strokeStyle = fovStroke[npcObj.state];
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            });
+
+            // 8. 소음 파동 효과 렌더링
+            noises.forEach(n => {
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+                ctx.strokeStyle = n.isDecoy 
+                    ? `rgba(250, 204, 21, ${n.alpha})` 
+                    : `rgba(148, 163, 184, ${n.alpha})`;
+                ctx.lineWidth = n.isDecoy ? 2.2 : 1.5;
+                ctx.stroke();
+            });
+
+            // 9. 플레이어(요원) 렌더링
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius + (player.isSprinting ? 6 : 3), 0, Math.PI * 2);
+            ctx.fillStyle = player.isSprinting ? 'rgba(251, 191, 36, 0.25)' : 'rgba(56, 189, 248, 0.2)';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#bae6fd';
+            ctx.font = 'bold 10px "Noto Sans KR"';
+            ctx.textAlign = 'center';
+            ctx.fillText(player.isSprinting ? 'SPRINT!' : 'AGENT', player.x, player.y - player.radius - 7);
+
+            // 10. 모든 NPC 본체 및 상태 배지 렌더링
+            const npcColors = {
+                PATROL: '#10b981',
+                SEARCH: '#f59e0b',
+                CHASE: '#f43f5e'
+            };
+
+            npcs.forEach((npcObj, idx) => {
+                const isSelected = idx === selectedNpcIdx;
+
+                // 관찰 대상 선택 링
+                if (isSelected) {
+                    ctx.beginPath();
+                    ctx.arc(npcObj.x, npcObj.y, npcObj.radius + 5, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                }
+
+                // 시선 방향 표시기
+                ctx.beginPath();
+                ctx.moveTo(npcObj.x, npcObj.y);
+                ctx.lineTo(npcObj.x + Math.cos(npcObj.angle) * (npcObj.radius + 8), npcObj.y + Math.sin(npcObj.angle) * (npcObj.radius + 8));
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // NPC 본체
+                ctx.beginPath();
+                ctx.arc(npcObj.x, npcObj.y, npcObj.radius, 0, Math.PI * 2);
+                ctx.fillStyle = npcColors[npcObj.state];
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // 머리 위 상태 배지
+                const stateBadges = {
+                    PATROL: `#${npcObj.id} 순찰`,
+                    SEARCH: `#${npcObj.id} 수색?`,
+                    CHASE: `#${npcObj.id} 추적!`
+                };
+                const label = stateBadges[npcObj.state];
+                ctx.font = 'bold 10px "Noto Sans KR"';
+                const textWidth = ctx.measureText(label).width;
+                const boxW = textWidth + 10;
+                const boxH = 16;
+                const boxX = npcObj.x - boxW / 2;
+                const boxY = npcObj.y - npcObj.radius - 23;
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                ctx.beginPath();
+                ctx.roundRect(boxX, boxY, boxW, boxH, 4);
+                ctx.fill();
+                ctx.strokeStyle = npcColors[npcObj.state];
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, npcObj.x, boxY + boxH / 2);
+            });
+        }
+
+        // 메인 게임 루프
+        function gameLoop(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const rawDt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+
+            if (gameState === GAME_MODES.PLAYING && !isPaused && !isInfoOpen) {
+                const dt = rawDt * simSpeed;
+                gameStats.elapsedTime += dt;
+                gameStats.remainingTime -= dt;
+
+                if (gameStats.remainingTime <= 0) {
+                    gameStats.remainingTime = 0;
+                    updateHUD();
+                    triggerGameOver('제한 시간이 초과되어 보안 시스템이 완전히 봉쇄되었습니다.');
+                } else {
+                    updatePlayer(dt);
+                    if (gameState === GAME_MODES.PLAYING) {
+                        updateAllNPCs(dt);
+                        updateNoises(dt);
+                    }
+                    updateHUD();
+                }
+            }
+
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 마우스 / 터치 좌표 변환 및 도구 실행
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: (clientX - rect.left) * (canvas.width / rect.width),
+                y: (clientY - rect.top) * (canvas.height / rect.height)
+            };
+        }
+
+        function overlapsTile({ x, y, radius }, c, r) {
+            const dx = Math.max(c * TILE_SIZE - x, 0, x - (c + 1) * TILE_SIZE);
+            const dy = Math.max(r * TILE_SIZE - y, 0, y - (r + 1) * TILE_SIZE);
+            return Math.hypot(dx, dy) < radius;
+        }
+
+        function handleCanvasAction(x, y, isInitialClick = false) {
+            if (gameState !== GAME_MODES.PLAYING || isInfoOpen) return;
+            const { c, r } = worldToTile(x, y);
+
+            // 유인 도구에서 NPC를 클릭해 관찰 대상으로 전환
+            if (isInitialClick && currentTool === 'decoy') {
+                for (let i = 0; i < npcs.length; i++) {
+                    if (Math.hypot(x - npcs[i].x, y - npcs[i].y) <= npcs[i].radius + 6) {
+                        selectedNpcIdx = i;
+                        document.getElementById('npc-selector').value = i;
+                        updateFSMUI();
+                        addLog(`관찰 대상 전환: ${npcs[i].name}`, 'info');
+                        return;
+                    }
+                }
+            }
+
+            if (currentTool === 'decoy' && isInitialClick) {
+                throwDecoy(x, y);
+            } else if (currentTool === 'player') {
+                if (fitsAt(player, x, y)) {
+                    player.x = x;
+                    player.y = y;
+                }
+            } else if (currentTool === 'wall') {
+                if (r > 0 && r < ROWS - 1 && c > 0 && c < COLS - 1) {
+                    if (isInitialClick) {
+                        wallDrawMode = grid[r][c] === 1 ? 0 : 1;
+                    }
+                    if (grid[r][c] === wallDrawMode) return;
+                    if (wallDrawMode === 1) {
+                        const occupied = [player, ...npcs].some(entity => overlapsTile(entity, c, r));
+                        const waypoints = npcs.flatMap(npc => npc.waypoints);
+                        const reserved = [exitZone, ...dataCores.filter(core => !core.collected), ...waypoints].some(point => {
+                            const tile = worldToTile(point.x, point.y);
+                            return tile.c === c && tile.r === r;
+                        });
+                        if (occupied || reserved) return;
+                    }
+                    grid[r][c] = wallDrawMode;
+                    npcs.forEach(npc => {
+                        npc.path = [];
+                        npc.pathDebug = null;
+                        npc.pathDirty = true;
+                    });
+                }
+            } else if (currentTool === 'waypoint' && isInitialClick) {
+                if (isWalkable(c, r) && npcs[selectedNpcIdx]) {
+                    const pos = tileToWorld(c, r);
+                    npcs[selectedNpcIdx].waypoints.push(pos);
+                    addLog(`[${npcs[selectedNpcIdx].name}] 순찰 지점 #${npcs[selectedNpcIdx].waypoints.length} 추가`, 'info');
+                }
+            }
+        }
+
+        // 이벤트 리스너 등록
+        canvas.addEventListener('mousedown', (e) => {
+            isMouseDown = true;
+            const { x, y } = getCanvasCoords(e);
+            handleCanvasAction(x, y, true);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isMouseDown) return;
+            const { x, y } = getCanvasCoords(e);
+            handleCanvasAction(x, y, false);
+        });
+
+        window.addEventListener('mouseup', () => {
+            isMouseDown = false;
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            isMouseDown = true;
+            const { x, y } = getCanvasCoords(e);
+            handleCanvasAction(x, y, true);
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!isMouseDown) return;
+            const { x, y } = getCanvasCoords(e);
+            handleCanvasAction(x, y, false);
+        }, { passive: true });
+
+        function clearInput() {
+            for (const code of Object.keys(keys)) delete keys[code];
+            isMouseDown = false;
+        }
+
+        window.addEventListener('touchend', () => { isMouseDown = false; });
+        window.addEventListener('touchcancel', () => { isMouseDown = false; });
+        window.addEventListener('blur', clearInput);
+
+        window.addEventListener('keydown', (e) => {
+            if (gameState !== GAME_MODES.PLAYING || isPaused || isInfoOpen ||
+                e.target?.closest?.('input, select, textarea, [contenteditable]')) return;
+            keys[e.code] = true;
+            if (e.code.startsWith('Arrow')) e.preventDefault();
+            if (e.code === 'Space') {
+                if (e.target?.closest?.('button, a')) return;
+                e.preventDefault();
+                if (e.repeat) return;
+                const targetNpc = npcs[selectedNpcIdx] || npcs[0];
+                const angle = targetNpc ? Math.atan2(targetNpc.y - player.y, targetNpc.x - player.x) : 0;
+                const throwX = Math.max(TILE_SIZE, Math.min(canvas.width - TILE_SIZE, player.x + Math.cos(angle) * 90));
+                const throwY = Math.max(TILE_SIZE, Math.min(canvas.height - TILE_SIZE, player.y + Math.sin(angle) * 90));
+                throwDecoy(throwX, throwY);
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // 도구 버튼 전환
+        const toolHints = {
+            decoy: '• <span class="text-cyan-300 font-medium">클릭 / Space</span> : 돌멩이 투척으로 경비 유인',
+            wall: '• <span class="text-white font-medium">클릭 / 드래그</span> : 연구실 격벽(장애물) 설치·제거',
+            waypoint: '• <span class="text-emerald-300 font-medium">빈 공간 클릭</span> : 관찰 대상 NPC의 순찰 경로 추가',
+            player: '• <span class="text-sky-300 font-medium">클릭 / 드래그</span> : 플레이어 위치 즉시 이동 (테스트용)'
+        };
+
+        document.querySelectorAll('.tool-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tool-btn').forEach(b => {
+                    b.className = 'tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-1.5';
+                });
+                btn.className = 'tool-btn active px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white shadow transition flex items-center gap-1.5';
+                currentTool = btn.dataset.tool;
+                document.getElementById('tool-hint').innerHTML = toolHints[currentTool];
+            });
+        });
+
+        // 시작 / 재시작 / 오버레이 버튼 제어
+        function startNewMission(mapPreset, diff) {
+            document.getElementById('overlay-start').classList.add('hidden');
+            document.getElementById('overlay-gameover').classList.add('hidden');
+            document.getElementById('overlay-clear').classList.add('hidden');
+
+            clearInput();
+            document.getElementById('map-preset').value = mapPreset;
+            initMap(mapPreset, diff);
+            gameState = GAME_MODES.PLAYING;
+            setPaused(false);
+            canvas.focus();
+        }
+
+        document.getElementById('btn-start-game').addEventListener('click', () => {
+            const mapVal = document.getElementById('start-map-select').value;
+            const diffVal = document.getElementById('start-diff-select').value;
+            startNewMission(mapVal, diffVal);
+        });
+
+        document.getElementById('btn-retry-gameover').addEventListener('click', () => {
+            const mapVal = document.getElementById('map-preset').value;
+            const diffVal = document.getElementById('start-diff-select').value;
+            startNewMission(mapVal, diffVal);
+        });
+
+        document.getElementById('btn-retry-clear').addEventListener('click', () => {
+            const mapVal = document.getElementById('map-preset').value;
+            const diffVal = document.getElementById('start-diff-select').value;
+            startNewMission(mapVal, diffVal);
+        });
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            gameState = GAME_MODES.TITLE;
+            document.getElementById('overlay-gameover').classList.add('hidden');
+            document.getElementById('overlay-clear').classList.add('hidden');
+            document.getElementById('overlay-start').classList.remove('hidden');
+        });
+
+        document.getElementById('npc-selector').addEventListener('change', (e) => {
+            selectedNpcIdx = parseInt(e.target.value, 10) || 0;
+            updateFSMUI();
+        });
+
+        document.getElementById('map-preset').addEventListener('change', (e) => {
+            const diffVal = document.getElementById('start-diff-select').value;
+            initMap(e.target.value, diffVal);
+        });
+
+        function setPaused(paused) {
+            isPaused = paused;
+            clearInput();
+            const icon = document.getElementById('play-icon');
+            const btn = document.getElementById('btn-play-pause');
+            if (isPaused) {
+                icon.textContent = '▶ 재개';
+                btn.classList.replace('bg-emerald-600', 'bg-amber-600');
+            } else {
+                icon.textContent = '⏸ 일시정지';
+                btn.classList.replace('bg-amber-600', 'bg-emerald-600');
+                canvas.focus();
+            }
+        }
+
+        document.getElementById('btn-play-pause').addEventListener('click', () => setPaused(!isPaused));
+
+        document.getElementById('btn-speed').addEventListener('click', (e) => {
+            simSpeed = simSpeed === 1.0 ? 2.0 : 1.0;
+            e.target.textContent = `${simSpeed.toFixed(1)}x`;
+        });
+
+        document.getElementById('btn-refill-decoys').addEventListener('click', () => {
+            gameStats.decoysLeft += 3;
+            updateHUD();
+            addLog('돌멩이 3개가 보충되었습니다.', 'info');
+        });
+
+        document.getElementById('btn-clear-waypoints').addEventListener('click', () => {
+            if (npcs[selectedNpcIdx]) {
+                const npc = npcs[selectedNpcIdx];
+                npc.waypoints = [];
+                npc.currentWaypointIdx = 0;
+                if (npc.state === STATES.PATROL) {
+                    npc.path = [];
+                    npc.pathDebug = null;
+                    npc.pathDirty = true;
+                }
+                addLog(`[${npc.name}] 순찰 지점이 초기화되었습니다.`, 'info');
+            }
+        });
+
+        document.getElementById('btn-clear-log').addEventListener('click', () => {
+            document.getElementById('ai-log').innerHTML = '';
+        });
+
+        // 시각화 체크박스
+        document.getElementById('vis-fov').addEventListener('change', (e) => visOptions.fov = e.target.checked);
+        document.getElementById('vis-hearing').addEventListener('change', (e) => visOptions.hearing = e.target.checked);
+        document.getElementById('vis-path').addEventListener('change', (e) => visOptions.path = e.target.checked);
+        document.getElementById('vis-astar-grid').addEventListener('change', (e) => visOptions.astarGrid = e.target.checked);
+
+        // AI 파라미터 슬라이더 연결
+        function bindSlider(id, valId, paramKey, unit) {
+            const slider = document.getElementById(id);
+            const display = document.getElementById(valId);
+            slider.addEventListener('input', () => {
+                const val = parseFloat(slider.value);
+                aiParams[paramKey] = val;
+                display.textContent = `${paramKey === 'searchDuration' ? val.toFixed(1) : val}${unit}`;
+            });
+        }
+
+        bindSlider('param-vision-dist', 'val-vision-dist', 'visionRange', ' px');
+        bindSlider('param-fov', 'val-fov', 'fovAngle', '°');
+        bindSlider('param-hearing', 'val-hearing', 'hearingRadius', ' px');
+        bindSlider('param-speed', 'val-speed', 'baseSpeed', ' px/s');
+        bindSlider('param-search-time', 'val-search-time', 'searchDuration', ' 초');
+
+        document.getElementById('btn-default-params').addEventListener('click', () => {
+            applyDifficulty('normal');
+            setSliderParam('param-search-time', 'val-search-time', 'searchDuration', 4.0, ' 초');
+            addLog('NPC AI 파라미터가 기본값으로 복원되었습니다.', 'info');
+        });
+
+        // 알고리즘 설명 모달 제어
+        const modal = document.getElementById('info-modal');
+        const infoButton = document.getElementById('btn-info');
+        const closeInfoButton = document.getElementById('btn-close-modal');
+        function closeInfo() {
+            isInfoOpen = false;
+            modal.classList.add('hidden');
+            infoButton.focus();
+        }
+        infoButton.addEventListener('click', () => {
+            isInfoOpen = true;
+            clearInput();
+            modal.classList.remove('hidden');
+            closeInfoButton.focus();
+        });
+        closeInfoButton.addEventListener('click', closeInfo);
+        document.getElementById('btn-confirm-modal').addEventListener('click', closeInfo);
+        window.addEventListener('keydown', e => {
+            if (isInfoOpen && e.code === 'Escape') closeInfo();
+        });
+
+        // 초기 실행 (배경 맵 로드 후 타이틀 오버레이 대기)
+        window.onload = function () {
+            initMap('lab', 'normal');
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
 </body>
 </html>
