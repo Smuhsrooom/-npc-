@@ -349,7 +349,8 @@
                 <div class="bindings" id="map-controls">
                     <span><kbd>WASD</kbd> 또는 방향키 이동</span>
                     <span><kbd>Shift</kbd> + 이동 달리기</span>
-                    <span><kbd>Space</kbd> 투척</span>
+                    <span><kbd>Space</kbd> 발밑에 돌멩이 놓기</span>
+                    <span><kbd>R</kbd> 재시작</span>
                 </div>
             </div>
             <p id="tool-hint">지도에서 투척할 위치를 클릭하세요.</p>
@@ -1893,8 +1894,15 @@
         motionPreference.addEventListener('change', requestDraw);
 
         window.addEventListener('keydown', event => {
-            if (gameState !== GAME_MODES.PLAYING || modal.open ||
+            if (modal.open || event.ctrlKey || event.metaKey || event.altKey ||
                 event.target?.closest?.('input, select, textarea, [contenteditable]')) return;
+
+            if (event.code === 'KeyR' && gameState !== GAME_MODES.TITLE) {
+                event.preventDefault();
+                if (!event.repeat) restartMission();
+                return;
+            }
+            if (gameState !== GAME_MODES.PLAYING) return;
 
             const step = directionSteps[event.code];
             if (cursor && event.target === canvas && (step || event.code === 'Enter' || event.code === 'Escape')) {
@@ -1921,7 +1929,7 @@
             if (event.code === 'Space') {
                 if (event.target?.closest?.('button, a')) return;
                 event.preventDefault();
-                if (!event.repeat) throwTowardGuard();
+                if (!event.repeat) throwDecoy(player.x, player.y);
             } else if (step || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'].includes(event.code)) {
                 if (step) event.preventDefault();
                 keys[event.code] = true;
@@ -1975,17 +1983,14 @@
             startNewMission(mapVal, diffVal);
         });
 
-        document.getElementById('btn-retry-gameover').addEventListener('click', () => {
+        function restartMission() {
             const mapVal = document.getElementById('map-preset').value;
             const diffVal = document.getElementById('start-diff-select').value;
             startNewMission(mapVal, diffVal);
-        });
+        }
 
-        document.getElementById('btn-retry-clear').addEventListener('click', () => {
-            const mapVal = document.getElementById('map-preset').value;
-            const diffVal = document.getElementById('start-diff-select').value;
-            startNewMission(mapVal, diffVal);
-        });
+        document.getElementById('btn-retry-gameover').addEventListener('click', restartMission);
+        document.getElementById('btn-retry-clear').addEventListener('click', restartMission);
 
         document.getElementById('btn-reset').addEventListener('click', () => {
             gameState = GAME_MODES.TITLE;
