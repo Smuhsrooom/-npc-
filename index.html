@@ -40,7 +40,7 @@
             outline: 2px solid var(--accent);
             outline-offset: 3px;
         }
-        .hidden { display: none !important; }
+        .hidden, [hidden] { display: none !important; }
         .primary { background: var(--accent); color: #18200e; border-color: var(--accent); font-weight: 750; }
         .primary:hover { background: #e3f3b4; border-color: #e3f3b4; }
         .small-action { min-height: 30px; padding: 4px 8px; font-size: 13px; }
@@ -104,6 +104,7 @@
         .legend span, .bindings span, .layers label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
         .legend i { width: 7px; height: 7px; border-radius: 50%; background: var(--marker); }
         .legend .legend-core { border-radius: 0; transform: rotate(45deg); }
+        .lab-legend [data-mission-only] { display: none; }
         .legend .legend-exit { background: transparent; border: 1px dashed #a0aeb4; }
         .bindings { color: var(--muted); font-size: 13px; }
         kbd { padding: 2px 5px; border: 1px solid var(--border); border-radius: 3px; background: #202429; color: var(--text); font: 12px var(--mono); }
@@ -119,15 +120,11 @@
         .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; }
         .section-head h2 { font-size: 16px; letter-spacing: -.03em; }
         #npc-selector { width: 100%; font-size: 14px; }
-        .state-track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 13px; }
-        .fsm-node { color: var(--muted); font-size: 13px; padding: 6px 3px 5px; border-top: 2px solid var(--border); text-align: center; }
-        .fsm-node.is-current { color: var(--signal); border-color: var(--signal); background: #23282a; }
         .reason { color: var(--text); font-size: 14px; line-height: 1.5; min-height: 40px; margin: 10px 0 7px; }
         .sensor-stats > div { display: flex; justify-content: space-between; gap: 8px; padding-block: 5px; border-top: 1px solid #282d31; }
         .sensor-stats dt, .sensor-stats dd { font-size: 13px; }
         .sensor-stats dt { color: var(--muted); }
         .sensor-stats dd { color: var(--text); }
-        #stat-los.is-positive { color: var(--chase); }
         .sensors { display: grid; gap: 7px; }
         .sensor { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; }
         .sensor label { font-size: 14px; }
@@ -138,7 +135,7 @@
         .log-entry:last-child { border-bottom: 0; }
         .log-entry time { font: 12px/1.5 var(--mono); color: var(--muted); }
 
-        .mission-overlay { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; padding: 20px clamp(20px, 5vw, 56px); background: linear-gradient(90deg, #13171af7 0%, #13171aec 38%, #13171a72 78%, #13171a28 100%); overflow: auto; }
+        .mission-overlay { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; padding: 20px clamp(20px, 5vw, 56px); background: #101315e6; overflow: auto; }
         .mission-copy { width: min(100%, 405px); margin-block: auto; }
         .mission-copy h2 { font-size: clamp(34px, 5vw, 57px); font-weight: 760; letter-spacing: -.04em; line-height: 1.09; margin-bottom: 12px; }
         .mission-copy p { color: #bec5c9; line-height: 1.6; font-size: 15px; max-width: 38ch; }
@@ -225,8 +222,112 @@
             .stage-options .small-action { min-height: 36px; padding-inline: 5px; font-size: 12px; }
             .inspector { display: block; }
             .inspect-section + .inspect-section { border-left: 0; border-top: 1px solid var(--border); }
-            .mission-overlay { background: linear-gradient(90deg, #13171af7, #13171abf); }
             .results-overlay { background: #101315dd; }
+        }
+        /* The map, inspector and event log share the workspace height on desktop. */
+        .header-inner, .workspace { max-width: none; padding-inline: 16px; }
+        .header-inner { min-height: 58px; }
+        .brand { flex-shrink: 0; }
+        h1 { font-size: 22px; }
+        .mode-controls, .header-actions { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+        .mode-controls button, .header-actions button { min-height: 34px; font-size: 13px; }
+        .mode-controls [aria-pressed="true"], .inspector-tabs [aria-selected="true"] {
+            background: #292e23; color: var(--accent); border-color: #505d3f;
+        }
+        button:disabled { opacity: .5; cursor: default; }
+        .workspace { padding-block: 12px; gap: 12px; grid-template-columns: minmax(0, 1fr) clamp(310px, 27vw, 392px); }
+        .stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+        .stage-top { min-height: 49px; padding-block: 5px; }
+        .stage-tools { align-items: center; gap: 4px 12px; padding-block: 4px; }
+        .tool-group { width: auto; }
+        .stage-tools .layer-label { color: var(--muted); font-size: 13px; }
+        .stage-tools .layers { gap: 0 8px; }
+        .stage-bottom { padding-block: 6px; }
+        .stage-options { padding-block: 4px; }
+        .stage-options .edit-actions { justify-content: flex-start; }
+        #tool-hint { flex: 1 1 240px; padding: 0; }
+        .inspector { min-width: 0; min-height: 0; }
+        .inspector-tabs { padding: 8px 10px; display: flex; gap: 6px; border-bottom: 1px solid var(--border); }
+        .inspector-tabs button { min-height: 31px; padding: 4px 12px; font-size: 14px; }
+        .inspect-section { padding: 12px; }
+        .observe-panel .section-head { margin-bottom: 8px; }
+        .observe-panel #npc-selector { width: auto; min-width: 108px; max-width: 62%; min-height: 32px; }
+        .inspect-section h3 { margin-block: 13px 5px; font-size: 14px; color: var(--text); }
+        .reason { min-height: 0; margin: 6px 0 8px; }
+        .sensor-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 10px; }
+        .sensor-stats > div { min-width: 0; display: block; padding: 4px 0; }
+        .sensor-stats dd { margin-top: 2px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+        .sensor-stats dd[data-check="pass"] { color: var(--patrol); }
+        .sensor-stats dd[data-check="fail"] { color: var(--chase); }
+        .sensor-stats dd[data-check="idle"] { color: var(--muted); }
+        .small-note { color: var(--muted); font-size: 12px; line-height: 1.45; }
+        .diagram { width: 100%; height: auto; display: block; margin: 3px 0; }
+        .experiment-detail { margin-top: 11px; padding-top: 7px; border-top: 1px solid var(--border); }
+        .experiment-detail summary { cursor: pointer; font-size: 14px; font-weight: 650; padding: 4px 0; }
+        .experiment-detail .small-note { margin-top: 5px; }
+        .history { flex: 0 0 171px; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+        .history-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 11px; }
+        .history-head h2 { font-size: 15px; white-space: nowrap; }
+        .history-controls { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+        .history-controls select { min-height: 29px; padding-block: 3px; font-size: 13px; }
+        .timeline { padding: 0 11px 5px; min-height: 20px; }
+        .timeline-entry { display: grid; grid-template-columns: 34px minmax(28px, 1fr) auto; gap: 7px; align-items: center; font-size: 11px; }
+        .timeline-track { display: flex; height: 5px; overflow: hidden; background: var(--border); gap: 1px; }
+        .timeline-part { min-width: 0; background: var(--signal); }
+        .timeline-times { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+        #ai-log { flex: 1 1 auto; min-height: 0; max-height: none; align-content: start; padding: 0 11px; border-top: 1px solid var(--border); }
+        .log-entry { grid-template-columns: 66px minmax(0, 1fr); padding: 4px 0; line-height: 1.3; }
+        .log-entry time { font-size: 11px; }
+        @media (max-width: 999px) {
+            .workspace { grid-template-columns: minmax(0,1fr); }
+            .inspector { display: block; }
+            .inspect-section + .inspect-section { border: 0; }
+            .history { flex-basis: 193px; }
+            .header-inner { gap: 8px; flex-wrap: wrap; }
+            .stage-tools .tool-group { display: flex; width: auto; }
+            #canvas-wrapper { height: auto; }
+            #simCanvas { width: 100%; height: auto; max-height: none; }
+        }
+        @media (max-width: 520px) {
+            .header-inner { display: flex; }
+            .header-actions { display: flex; width: 100%; }
+            .workspace { padding-inline: 8px; }
+            .stage-top, .stage-options, .stage-tools { padding-inline: 8px; }
+            .stage-tools .tool-group { width: 100%; }
+            .stage-tools .tool-btn { padding-inline: 6px; }
+            .timeline-entry { gap: 4px; }
+            .history-controls .small-action { min-height: 33px; }
+        }
+        @media (min-width: 1000px) and (min-height: 580px) {
+            body { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+            .workspace { width: 100%; min-height: 0; align-items: stretch; }
+            .stage-bottom { padding-block: 4px; }
+            .stage-options { padding-block: 3px; }
+            .touch-controls:not([hidden]) { padding-block: 4px; }
+            .direction-pad { grid-template-columns: repeat(4, 44px); }
+            .direction-up, .direction-left { grid-column: auto; }
+            .inspector { display: flex; flex-direction: column; }
+            .inspect-section { overflow: auto; min-height: 0; }
+            #canvas-wrapper { flex: 1 1 0; min-height: 0; height: auto; container-type: size; }
+            #simCanvas { width: min(100cqw, calc(100cqh * 5 / 3)); height: auto; max-height: 100%; }
+        }
+        @media (min-width: 1000px) and (max-width: 1190px) {
+            .workspace { grid-template-columns: minmax(0, 1fr) 290px; gap: 8px; padding-inline: 10px; }
+            .stage-tools, .stage-bottom, .stage-options { column-gap: 8px; padding-inline: 8px; }
+            .stage-tools .tool-btn { padding-inline: 5px; }
+            .stage-tools .layers, .bindings, .legend { font-size: 12px; column-gap: 6px; }
+            .stage-options { row-gap: 4px; }
+            #tool-hint { flex-basis: 180px; }
+        }
+        @media (min-width: 1000px) and (max-height: 760px) {
+            .history { flex-basis: 131px; }
+            .header-inner { min-height: 50px; }
+            .results-overlay { padding-block: 8px; }
+            .results-overlay .mission-copy { padding: 12px; }
+            .results-overlay h2 { font-size: 26px; margin-bottom: 6px; }
+            .results-overlay .mission-results { grid-template-columns: repeat(2,minmax(0, 1fr)); gap: 0 12px; margin-top: 8px; }
+            .results-overlay .mission-results div { padding-block: 5px; }
+            .stage-result-actions, .results-overlay .primary { margin-top: 8px; }
         }
     </style>
 </head>
@@ -237,10 +338,16 @@
                 <span class="brand-mark" aria-hidden="true"></span>
                 <h1>잠입 실험실</h1>
             </div>
-            <div class="header-actions" aria-label="시뮬레이션 조작">
+            <div class="mode-controls" role="group" aria-label="시뮬레이션 모드" title="모드를 전환하면 현재 구역을 새로 시작합니다.">
+                <button id="mode-game" type="button" aria-pressed="true">게임 모드</button>
+                <button id="mode-lab" type="button" aria-pressed="false">실험 모드</button>
+            </div>
+            <div class="header-actions" role="group" aria-label="시뮬레이션 조작">
                 <button id="btn-info" type="button">AI 원리</button>
                 <button id="btn-play-pause" type="button" aria-pressed="false"><span id="play-icon">일시정지</span></button>
+                <button id="btn-step" type="button" disabled title="일시정지 중 1/60초 진행">한 프레임</button>
                 <button id="btn-speed" type="button" aria-label="재생 속도 1.0배">1.0×</button>
+                <button id="btn-restart" type="button" disabled>재시작</button>
                 <button id="btn-reset" type="button">시작 화면</button>
             </div>
         </div>
@@ -256,9 +363,9 @@
                     </label>
                 </div>
                 <dl class="hud">
-                    <div><dt>회수한 코어</dt><dd id="hud-cores">0 / 3</dd></div>
+                    <div id="hud-core-row"><dt>회수한 코어</dt><dd id="hud-cores">0 / 3</dd></div>
                     <div><dt>돌멩이</dt><dd id="hud-decoys">3</dd></div>
-                    <div><dt>남은 시간</dt><dd id="hud-time">02:00</dd></div>
+                    <div><dt id="hud-time-label">남은 시간</dt><dd id="hud-time">02:00</dd></div>
                 </dl>
             </div>
             <div class="stage-tools">
@@ -267,6 +374,13 @@
                     <button type="button" data-tool="wall" class="tool-btn" aria-pressed="false">장애물 편집</button>
                     <button type="button" data-tool="waypoint" class="tool-btn" aria-pressed="false">순찰 지점 추가</button>
                     <button type="button" data-tool="player" class="tool-btn" aria-pressed="false">위치 옮기기</button>
+                </div>
+                <div class="layers" role="group" aria-label="지도 표시">
+                    <span class="layer-label">표시</span>
+                    <label><input type="checkbox" id="vis-fov" checked>시야</label>
+                    <label><input type="checkbox" id="vis-hearing" checked>청각</label>
+                    <label><input type="checkbox" id="vis-path" checked>이동 경로</label>
+                    <label><input type="checkbox" id="vis-astar-grid">A* 탐색 노드</label>
                 </div>
             </div>
 
@@ -300,7 +414,7 @@
                         <p id="gameover-reason">경비에게 붙잡혔습니다.</p>
                         <dl class="mission-results">
                             <div><dt>경과 시간</dt><dd id="go-time">00:00</dd></div>
-                            <div><dt>발각 횟수</dt><dd id="go-detected">0회</dd></div>
+                            <div><dt>경비 추적 시작</dt><dd id="go-detected">0회</dd></div>
                             <div><dt>회수한 코어</dt><dd id="go-cores">0 / 3</dd></div>
                         </dl>
                         <button id="btn-retry-gameover" type="button" class="primary">다시 시작</button>
@@ -314,7 +428,7 @@
                         <dl class="mission-results">
                             <div><dt>점수</dt><dd id="clear-score">0점</dd></div>
                             <div><dt>경과 시간</dt><dd id="clear-time">00:00</dd></div>
-                            <div><dt>발각 횟수</dt><dd id="clear-detected">0회</dd></div>
+                            <div><dt>경비 추적 시작</dt><dd id="clear-detected">0회</dd></div>
                             <div><dt>남은 돌멩이</dt><dd id="clear-decoys">3개</dd></div>
                         </dl>
                         <div class="stage-result-actions">
@@ -339,9 +453,9 @@
             </div>
 
             <div class="stage-bottom">
-                <div class="legend" aria-label="지도 범례">
-                    <span><i class="legend-core" style="--marker:var(--core)"></i>코어</span>
-                    <span><i class="legend-exit"></i>탈출구</span>
+                <div id="map-legend" class="legend" aria-label="지도 범례">
+                    <span data-mission-only><i class="legend-core" style="--marker:var(--core)"></i>코어</span>
+                    <span data-mission-only><i class="legend-exit"></i>탈출구</span>
                     <span><i style="--marker:var(--patrol)"></i>순찰</span>
                     <span><i style="--marker:var(--search)"></i>수색</span>
                     <span><i style="--marker:var(--chase)"></i>추적</span>
@@ -353,58 +467,84 @@
                     <span><kbd>R</kbd> 재시작</span>
                 </div>
             </div>
-            <p id="tool-hint">지도에서 투척할 위치를 클릭하세요.</p>
             <p id="map-announcement" class="sr-only" role="status"></p>
             <div class="stage-options">
-                <div class="layers" role="group" aria-label="지도 표시">
-                    <label><input type="checkbox" id="vis-fov" checked>시야</label>
-                    <label><input type="checkbox" id="vis-hearing" checked>청각</label>
-                    <label><input type="checkbox" id="vis-path" checked>이동 경로</label>
-                    <label><input type="checkbox" id="vis-astar-grid">A* 탐색 노드</label>
-                </div>
+                <p id="tool-hint">지도에서 투척할 위치를 클릭하세요.</p>
                 <div class="edit-actions">
                     <button id="btn-map-keyboard" class="small-action editor-action" type="button" aria-pressed="false">키보드 지도 조작</button>
                     <button id="btn-refill-decoys" class="small-action editor-action" type="button">돌멩이 보충</button>
                     <button id="btn-clear-waypoints" class="small-action editor-action" type="button">순찰 지점 초기화</button>
                 </div>
             </div>
+            <section class="history" aria-labelledby="log-title">
+                <div class="history-head">
+                    <h2 id="log-title">행동 기록</h2>
+                    <div class="history-controls">
+                        <select id="log-npc-filter" aria-label="행동 기록 경비 필터"><option value="">모든 경비</option></select>
+                        <button id="btn-clear-log" type="button" class="small-action editor-action">기록 지우기</button>
+                    </div>
+                </div>
+                <div id="timeline" class="timeline" aria-label="경비 상태 타임라인"></div>
+                <div id="ai-log" role="region" aria-label="시뮬레이션 경과 시간에 따른 기록"></div>
+            </section>
         </section>
 
         <aside class="inspector" aria-label="경비 관찰 및 설정">
-            <section class="inspect-section" aria-labelledby="observe-title">
-                <div class="section-head"><h2 id="observe-title">경비 관찰</h2></div>
-                <select id="npc-selector" aria-label="관찰 대상 경비"></select>
-                <div class="state-track" aria-label="가능한 경비 상태">
-                    <div id="fsm-box-PATROL" class="fsm-node status-PATROL is-current" aria-current="true">순찰</div>
-                    <div id="fsm-box-SEARCH" class="fsm-node status-SEARCH">수색</div>
-                    <div id="fsm-box-CHASE" class="fsm-node status-CHASE">추적</div>
+            <div class="inspector-tabs" role="tablist" aria-label="경비 패널">
+                <button id="tab-observe" role="tab" type="button" aria-selected="true" aria-controls="panel-observe">관찰</button>
+                <button id="tab-settings" role="tab" type="button" aria-selected="false" aria-controls="panel-settings" tabindex="-1">설정</button>
+            </div>
+            <section id="panel-observe" class="inspect-section observe-panel" role="tabpanel" aria-labelledby="tab-observe">
+                <div class="section-head">
+                    <h2 id="observe-title">경비 판단</h2>
+                    <select id="npc-selector" aria-label="관찰 대상 경비"></select>
                 </div>
                 <p id="stat-reason" class="reason">지정된 순찰 경로를 따라 이동합니다.</p>
                 <dl class="sensor-stats">
-                    <div><dt>플레이어와 거리</dt><dd id="stat-dist">—</dd></div>
-                    <div><dt>시야 판정</dt><dd id="stat-los">미감지</dd></div>
+                    <div><dt>실제 거리</dt><dd id="stat-dist">—</dd></div>
+                    <div><dt>최대 탐지 거리</dt><dd id="stat-range">—</dd></div>
+                    <div><dt>거리 조건</dt><dd id="stat-range-check">—</dd></div>
+                    <div><dt>상대 각도</dt><dd id="stat-angle">—</dd></div>
+                    <div><dt>시야각 조건</dt><dd id="stat-angle-check">—</dd></div>
+                    <div><dt>벽 차단</dt><dd id="stat-wall">—</dd></div>
+                    <div><dt>시야 판정</dt><dd id="stat-los">—</dd></div>
+                    <div><dt>청각 감지</dt><dd id="stat-hearing">—</dd></div>
+                    <div><dt>최근 감지한 소리</dt><dd id="stat-noise">—</dd></div>
+                    <div><dt>마지막 목격</dt><dd id="stat-last-seen">—</dd></div>
+                    <div><dt>현재 이동 목표</dt><dd id="stat-goal">—</dd></div>
                     <div><dt>남은 수색 시간</dt><dd id="stat-timer">—</dd></div>
                 </dl>
+                <h3>상태 전환</h3>
+                <canvas id="fsm-diagram" class="diagram" width="640" height="270" role="img" aria-label="순찰에서 발견 시 추적, 소리 감지 시 수색. 추적 중 시야를 잃으면 수색. 수색 중 재발견하면 추적, 수색이 끝나면 순찰."></canvas>
+                <p class="small-note" id="fsm-latest">최근 전환 없음</p>
+                <details class="experiment-detail" open>
+                    <summary>실험 통계</summary>
+                    <dl class="sensor-stats">
+                        <div><dt>플레이어 발각</dt><dd id="metric-detected">0회</dd></div>
+                        <div><dt>선택 경비 추적</dt><dd id="metric-chases">0회</dd></div>
+                        <div><dt>누적 추적 · 전체 / 선택</dt><dd id="metric-chase-time">0.0 / 0.0초</dd></div>
+                        <div><dt>누적 수색 · 전체 / 선택</dt><dd id="metric-search-time">0.0 / 0.0초</dd></div>
+                        <div><dt>소음 감지 · 전체 / 선택</dt><dd id="metric-noise">0 / 0회</dd></div>
+                        <div><dt>A* 실행 · 전체 / 선택</dt><dd id="metric-astar">0 / 0회</dd></div>
+                        <div><dt>최근 A* 노드</dt><dd id="metric-nodes">—</dd></div>
+                        <div><dt>최근 A* 소요 시간</dt><dd id="metric-ms">—</dd></div>
+                    </dl>
+                    <p class="small-note">발각은 아무도 추적하지 않던 상태에서 한 명 이상이 추적을 시작할 때 1회입니다. 게임 점수는 경비별 추적 시작을 셉니다. 전체 누적 시간은 경비별 시간을 더합니다. 소음은 같은 경비가 같은 소리를 받아들일 때 한 번만 셉니다. A* 노드는 목표를 포함해 대기열에서 꺼낸 횟수입니다.</p>
+                </details>
             </section>
-            <section class="inspect-section" aria-labelledby="settings-title">
+            <section id="panel-settings" class="inspect-section" role="tabpanel" aria-labelledby="tab-settings" hidden>
                 <div class="section-head">
-                    <h2 id="settings-title">경비 설정</h2>
+                    <h2 id="settings-title">공통 AI 설정</h2>
                     <button id="btn-default-params" type="button" class="small-action editor-action">기본값 복원</button>
                 </div>
-                <div class="sensors">
+                <p class="small-note">모든 경비에 동시에 적용됩니다. 경비별 값은 관찰 탭에서 확인할 수 있습니다.</p>
+                <div class="sensors" style="margin-top: 12px">
                     <div class="sensor"><label for="param-vision-dist">시야 거리</label><output id="val-vision-dist" for="param-vision-dist">200 px</output><input id="param-vision-dist" type="range" min="80" max="400" value="200"></div>
                     <div class="sensor"><label for="param-fov">시야각</label><output id="val-fov" for="param-fov">75°</output><input id="param-fov" type="range" min="20" max="180" value="75"></div>
                     <div class="sensor"><label for="param-hearing">청각 반경</label><output id="val-hearing" for="param-hearing">130 px</output><input id="param-hearing" type="range" min="40" max="280" value="130"></div>
                     <div class="sensor"><label for="param-speed">이동 속도</label><output id="val-speed" for="param-speed">105 px/s</output><input id="param-speed" type="range" min="50" max="220" value="105"></div>
                     <div class="sensor"><label for="param-search-time">수색 시간</label><output id="val-search-time" for="param-search-time">4.0초</output><input id="param-search-time" type="range" min="1" max="10" step="0.5" value="4"></div>
                 </div>
-            </section>
-            <section class="inspect-section" aria-labelledby="log-title">
-                <div class="section-head">
-                    <h2 id="log-title">행동 기록</h2>
-                    <button id="btn-clear-log" type="button" class="small-action editor-action">지우기</button>
-                </div>
-                <div id="ai-log"></div>
             </section>
         </aside>
     </main>
@@ -415,6 +555,7 @@
                 <h2 id="info-title">경비 AI 작동 원리</h2>
                 <button id="btn-close-modal" type="button" class="small-action">닫기</button>
             </div>
+            <section><h3>게임과 실험</h3><p>게임은 코어 회수와 탈출이 목표입니다. 실험에서는 일시정지 상태에서 지도를 편집하거나 한 프레임씩 관찰할 수 있습니다. 모드를 바꾸면 현재 구역을 새로 시작합니다.</p></section>
             <section><h3>상태 전환</h3><p>경비는 평소에 순찰합니다. 플레이어를 보면 추적하고, 시야를 놓치거나 소리를 들으면 해당 위치를 수색합니다.</p></section>
             <section><h3>시야 판정</h3><p>거리와 각도 조건에 들어온 플레이어에게 광선을 쏴 사이에 벽이 있는지 확인합니다.</p></section>
             <section><h3>A* 경로 탐색</h3><p>지금까지 이동한 비용과 목표까지의 예상 비용을 더해 탐색 순서를 정합니다. 이 지도에서는 대각선 이동도 허용합니다.</p></section>
@@ -432,12 +573,12 @@
 
         const canvas = document.getElementById('simCanvas');
         const ctx = canvas.getContext('2d');
-        const wrapper = document.getElementById('canvas-wrapper');
 
         // 그리드 설정
         const TILE_SIZE = 28;
-        let COLS = 30;
-        let ROWS = 18;
+        // These world dimensions never depend on viewport size.
+        const COLS = 30;
+        const ROWS = 18;
         let grid = []; // 0: 바닥, 1: 메탈 벽, 2: 보안 경고 바닥 타일
 
         // 게임 진행 상태
@@ -455,6 +596,8 @@
         let stageIndex = 0;
         let missionDifficulty = 'normal';
         let gameState = GAME_MODES.TITLE;
+        let workspaceMode = 'game';
+        const isLab = () => workspaceMode === 'lab';
         let isPaused = false;
         let simSpeed = 1.0;
         let currentTool = 'decoy'; // 'decoy', 'wall', 'waypoint', 'player'
@@ -543,6 +686,215 @@
         let npcs = [];
         let selectedNpcIdx = 0;
 
+        const stateLabels = { PATROL: '순찰', SEARCH: '수색', CHASE: '추적' };
+        const historyEntries = [];
+        let historyDirty = true;
+        let timelineDirty = true;
+        let timelineViews = [];
+        let lastTelemetryAt = -Infinity;
+        let detectionEpisode = false;
+        let detectionEpisodes = 0;
+        let totalAStarRuns = 0;
+
+        function emptyDurations() {
+            return { PATROL: 0, SEARCH: 0, CHASE: 0 };
+        }
+
+        function createMetrics() {
+            return { durations: emptyDurations(), chases: 0, noises: 0, astarRuns: 0, astarLast: null };
+        }
+
+        function timeLabel(value) {
+            const ticks = Math.floor(Math.max(0, value) * 100 + 1e-7);
+            const minutes = Math.floor(ticks / 6000);
+            const seconds = Math.floor(ticks / 100) % 60;
+            const fraction = ticks % 100;
+            return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(fraction).padStart(2, '0')}`;
+        }
+
+        function positionLabel(point) {
+            return point ? `(${Math.round(point.x)}, ${Math.round(point.y)}) px` : '—';
+        }
+
+        function recordEntry(message, type = 'info', npc = null, from = '', to = '') {
+            historyEntries.push({ time: gameStats.elapsedTime, message, type, id: npc?.id, name: npc?.name, from, to });
+            if (historyEntries.length > 600) historyEntries.shift();
+            historyDirty = true;
+        }
+
+        function resetHistory() {
+            historyEntries.length = 0;
+            for (const npc of npcs) {
+                npc.timeline = [];
+                npc.timelineStarted = gameStats.elapsedTime;
+                npc.timelineTotals = emptyDurations();
+            }
+            historyDirty = true;
+            timelineDirty = true;
+        }
+
+        function refreshHistory(topologyChanged = false) {
+            const filter = document.getElementById('log-npc-filter');
+            if (topologyChanged) {
+                const previous = filter.value;
+                const all = document.createElement('option');
+                all.value = '';
+                all.textContent = '모든 경비';
+                filter.replaceChildren(all);
+                for (const npc of npcs) {
+                    const option = document.createElement('option');
+                    option.value = String(npc.id);
+                    option.textContent = `경비 ${npc.id}`;
+                    filter.appendChild(option);
+                }
+                filter.value = npcs.some(npc => String(npc.id) === previous) ? previous : '';
+            }
+            const includesNpc = npc => !filter.value || String(npc.id) === filter.value;
+            if (historyDirty) {
+                const log = document.getElementById('ai-log');
+                const records = historyEntries.filter(includesNpc).slice(-60).reverse();
+                log.replaceChildren(...records.map(entry => {
+                    const row = document.createElement('div');
+                    const time = document.createElement('time');
+                    const text = document.createElement('span');
+                    const color = entry.to || Object.keys(stateLabels).find(state => state.toLowerCase() === entry.type);
+                    row.className = color ? `log-entry status-${color}` : 'log-entry';
+                    time.textContent = timeLabel(entry.time);
+                    const guard = entry.name ? `${entry.name}  ` : '';
+                    const transition = entry.from ? `${stateLabels[entry.from]} → ${stateLabels[entry.to]}  ` : '';
+                    text.textContent = guard + transition + entry.message;
+                    row.append(time, text);
+                    return row;
+                }));
+                if (!records.length) {
+                    const empty = document.createElement('p');
+                    empty.className = 'small-note';
+                    empty.textContent = '표시할 기록이 없습니다.';
+                    log.appendChild(empty);
+                }
+                historyDirty = false;
+            }
+            if (timelineDirty) {
+                const target = document.getElementById('timeline');
+                timelineViews = npcs.filter(includesNpc).map(npc => {
+                    const row = document.createElement('div');
+                    const title = document.createElement('span');
+                    const track = document.createElement('div');
+                    const totals = document.createElement('span');
+                    row.className = 'timeline-entry';
+                    title.textContent = `경비 ${npc.id}`;
+                    track.className = 'timeline-track';
+                    track.setAttribute('aria-hidden', 'true');
+                    totals.className = 'timeline-times';
+                    for (const segment of npc.timeline) {
+                        const part = document.createElement('span');
+                        part.className = `timeline-part status-${segment.state}`;
+                        part.style.flexGrow = String(segment.end - segment.start);
+                        part.title = `${stateLabels[segment.state]} ${timeLabel(segment.start)}–${timeLabel(segment.end)}`;
+                        track.appendChild(part);
+                    }
+                    const active = document.createElement('span');
+                    active.className = `timeline-part status-${npc.state}`;
+                    track.appendChild(active);
+                    row.append(title, track, totals);
+                    return { npc, row, active, totals };
+                });
+                target.replaceChildren(...timelineViews.map(view => view.row));
+                timelineDirty = false;
+            }
+            for (const { npc, active, totals } of timelineViews) {
+                const duration = Math.max(0, gameStats.elapsedTime - npc.timelineStarted);
+                const flow = String(duration);
+                if (active.style.flexGrow !== flow) active.style.flexGrow = flow;
+                active.title = `${stateLabels[npc.state]} ${timeLabel(npc.timelineStarted)}부터`;
+                const time = npc.timelineTotals;
+                const labels = `순찰 ${time.PATROL.toFixed(1)} · 수색 ${time.SEARCH.toFixed(1)} · 추적 ${time.CHASE.toFixed(1)}초`;
+                if (totals.textContent !== labels) totals.textContent = labels;
+            }
+        }
+
+        // One graph describes the same directed edges that are recorded from the live FSM.
+        const fsmEdges = [
+            { from: 'PATROL', to: 'CHASE', text: '발견', points: [[91, 36], [229, 36]], label: [160, 27] },
+            { from: 'PATROL', to: 'SEARCH', text: '소리 감지', points: [[31, 49], [31, 111], [118, 111]], label: [67, 126] },
+            { from: 'SEARCH', to: 'PATROL', text: '수색 종료', points: [[118, 99], [69, 99], [69, 49]], label: [102, 80] },
+            { from: 'CHASE', to: 'SEARCH', text: '시야 상실', points: [[289, 49], [289, 111], [202, 111]], label: [254, 126] },
+            { from: 'SEARCH', to: 'CHASE', text: '재발견', points: [[202, 99], [251, 99], [251, 49]], label: [216, 80] }
+        ];
+        const fsmPoints = { PATROL: [51, 36], SEARCH: [160, 111], CHASE: [269, 36] };
+
+        function drawStateGraph(npc) {
+            const diagram = document.getElementById('fsm-diagram');
+            const graph = diagram.getContext('2d');
+            graph.setTransform(2, 0, 0, 2, 0, 0);
+            graph.clearRect(0, 0, 320, 135);
+            graph.textAlign = 'center';
+            graph.textBaseline = 'middle';
+            graph.font = '11px system-ui, sans-serif';
+            for (const edge of fsmEdges) {
+                const recent = npc.lastTransition?.from === edge.from && npc.lastTransition.to === edge.to;
+                const color = recent ? cursorColor : '#79838a';
+                graph.strokeStyle = color;
+                graph.lineWidth = recent ? 2 : 1;
+                graph.beginPath();
+                graph.moveTo(...edge.points[0]);
+                for (const point of edge.points.slice(1)) graph.lineTo(...point);
+                const [x, y] = edge.points.at(-1);
+                const [px, py] = edge.points.at(-2);
+                const heading = Math.atan2(y - py, x - px);
+                for (const side of [-1, 1]) {
+                    const wing = heading + side * 0.58;
+                    graph.moveTo(x, y);
+                    graph.lineTo(x - Math.cos(wing) * 6, y - Math.sin(wing) * 6);
+                }
+                graph.stroke();
+                graph.fillStyle = recent ? cursorColor : '#c0c6c9';
+                graph.fillText(edge.text, ...edge.label);
+            }
+            for (const state of Object.keys(stateLabels)) {
+                const [x, y] = fsmPoints[state];
+                const active = npc.state === state;
+                graph.fillStyle = active ? stateTint(state, 0.20) : '#1d2125';
+                graph.strokeStyle = active ? stateColors[state] : '#525c62';
+                graph.lineWidth = active ? 2 : 1;
+                graph.fillRect(x - 40, y - 13, 80, 26);
+                graph.strokeRect(x - 40, y - 13, 80, 26);
+                graph.fillStyle = active ? stateColors[state] : '#e1e4e3';
+                graph.fillText(stateLabels[state], x, y + 0.5);
+            }
+            const latest = npc.lastTransition;
+            const statement = latest
+                ? `${stateLabels[latest.from]} → ${stateLabels[latest.to]} · ${latest.reason}`
+                : '최근 전환 없음';
+            setText('fsm-latest', `현재 ${stateLabels[npc.state]} · ${statement}`);
+            diagram.ariaLabel = `현재 ${stateLabels[npc.state]}. ${statement}. 순찰에서 발견 시 추적, 소리 감지 시 수색. 추적 중 시야 상실 시 수색. 수색 중 재발견하면 추적, 수색이 끝나면 순찰.`;
+        }
+
+        function setCheck(id, text, status) {
+            const element = document.getElementById(id);
+            setText(id, text);
+            if (element.dataset.check !== status) element.dataset.check = status;
+        }
+
+        function updateMetrics(npc) {
+            const stats = npc.metrics;
+            setText('metric-detected', `${detectionEpisodes}회`);
+            setText('metric-chases', `${stats.chases}회`);
+            const all = npcs.reduce((sum, guard) => {
+                sum.chase += guard.metrics.durations.CHASE;
+                sum.search += guard.metrics.durations.SEARCH;
+                sum.noises += guard.metrics.noises;
+                return sum;
+            }, { chase: 0, search: 0, noises: 0 });
+            setText('metric-chase-time', `${all.chase.toFixed(1)} / ${stats.durations.CHASE.toFixed(1)}초`);
+            setText('metric-search-time', `${all.search.toFixed(1)} / ${stats.durations.SEARCH.toFixed(1)}초`);
+            setText('metric-noise', `${all.noises} / ${stats.noises}회`);
+            setText('metric-astar', `${totalAStarRuns} / ${stats.astarRuns}회`);
+            setText('metric-nodes', stats.astarLast ? `${stats.astarLast.nodes}개` : '—');
+            setText('metric-ms', stats.astarLast ? `${stats.astarLast.milliseconds.toFixed(2)} ms` : '—');
+        }
+
+
         function createNPC(id, name, c, r, waypointsTiles) {
             const pos = tileToWorld(c, r);
             return {
@@ -562,29 +914,20 @@
                 pathDirty: false,
                 pathDebug: null,
                 heardNoises: new WeakSet(),
+                lastHeard: null,
+                lastSeen: null,
+                vision: null,
+                lastTransition: null,
+                timeline: [],
+                timelineStarted: 0,
+                timelineTotals: emptyDurations(),
+                metrics: createMetrics(),
                 stateReason: '지정된 구역 순찰 중'
             };
         }
 
-        // 로그 출력 함수
-        function addLog(message, type = 'info') {
-            const logContainer = document.getElementById('ai-log');
-            const now = new Date();
-            const timeStr = `${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-            
-            const entry = { patrol: 'PATROL', search: 'SEARCH', chase: 'CHASE' }[type];
-            const div = document.createElement('div');
-            div.className = entry ? `log-entry status-${entry}` : 'log-entry';
-            const time = document.createElement('time');
-            time.textContent = timeStr;
-            const label = document.createElement('span');
-            label.textContent = message;
-            div.appendChild(time);
-            div.appendChild(label);
-            logContainer.prepend(div);
-            if (logContainer.children.length > 40) {
-                logContainer.removeChild(logContainer.lastChild);
-            }
+        function addLog(message, type = 'info', npc = null) {
+            recordEntry(message, type, npc);
         }
 
         // 난이도 적용 함수
@@ -622,14 +965,6 @@
 
         // 그리드 초기화 및 게임 스테이지 맵 생성
         function initMap(preset = 'lab', difficulty = 'normal') {
-            COLS = Math.floor(wrapper.clientWidth / TILE_SIZE);
-            // Keep the logical map size independent of the canvas's displayed height on narrow screens.
-            const compact = window.matchMedia('(max-width: 790px)').matches;
-            const mapHeight = compact ? Math.min(455, Math.max(355, window.innerWidth * 0.58)) : wrapper.clientHeight;
-            ROWS = Math.floor(mapHeight / TILE_SIZE);
-            COLS = Math.max(20, Math.min(42, COLS));
-            ROWS = Math.max(14, Math.min(26, ROWS));
-
             canvas.width = COLS * TILE_SIZE;
             canvas.height = ROWS * TILE_SIZE;
             terrainDirty = true;
@@ -799,13 +1134,18 @@
             });
             selectedNpcIdx = 0;
             if (cursor) cursor = worldToTile(player.x, player.y);
-
+            detectionEpisode = false;
+            detectionEpisodes = 0;
+            totalAStarRuns = 0;
+            lastTelemetryAt = -Infinity;
+            resetHistory();
+            const area = STAGES.find(stage => stage.id === preset);
+            addLog(`${area.name} · 경비 ${npcs.length}명`);
+            refreshHistory(true);
             updateHUD();
             updateFSMUI();
             updateObservation();
             requestDraw();
-            const area = STAGES.find(stage => stage.id === preset);
-            addLog(`${area.name} · 경비 ${npcs.length}명`, 'info');
         }
 
         function tileToWorld(c, r) {
@@ -900,10 +1240,20 @@
         }
 
         function computeAStar(startX, startY, goalX, goalY, npc = null) {
-            if (npc) npc.pathDebug = null;
+            const started = npc ? performance.now() : 0;
+            let visited = 0;
+            if (npc) {
+                npc.pathDebug = null;
+                npc.metrics.astarRuns++;
+                totalAStarRuns++;
+            }
+            const finish = result => {
+                if (npc) npc.metrics.astarLast = { nodes: visited, milliseconds: performance.now() - started };
+                return result;
+            };
             const start = worldToTile(startX, startY);
             const target = worldToTile(goalX, goalY);
-            if (!isWalkable(start.c, start.r) || !isWalkable(target.c, target.r)) return null;
+            if (!isWalkable(start.c, start.r) || !isWalkable(target.c, target.r)) return finish(null);
             const startId = tileKey(start.c, start.r);
             const targetId = tileKey(target.c, target.r);
             const heuristic = (c, r) => {
@@ -923,6 +1273,7 @@
                 }
                 const [id, { c, r }] = current;
                 open.delete(id);
+                visited++;
                 if (id === targetId) {
                     if (npc) npc.pathDebug = { openSet: [...open.values()], closedSet: closed };
                     const path = [];
@@ -936,7 +1287,7 @@
                     } else if (Math.hypot(startX - goalX, startY - goalY) > 0.1) {
                         path.push({ x: goalX, y: goalY });
                     }
-                    return path;
+                    return finish(path);
                 }
                 closed.push({ c, r });
 
@@ -953,7 +1304,7 @@
                     open.set(nextId, { c: nc, r: nr, f: nextCost + heuristic(nc, nr) });
                 }
             }
-            return null;
+            return finish(null);
         }
 
         /**
@@ -978,68 +1329,64 @@
         /**
          * 개별 NPC의 시야각(FOV) & 가시선(LOS) 판정
          */
-        function canNpcSeePlayer(npcObj) {
+        function readVision(npcObj) {
             const dx = player.x - npcObj.x;
             const dy = player.y - npcObj.y;
-            const dist = Math.hypot(dx, dy);
+            const distance = Math.hypot(dx, dy);
+            const direction = Math.atan2(dy, dx);
+            const offset = direction - npcObj.angle;
+            const radians = Math.atan2(Math.sin(offset), Math.cos(offset));
+            const inRange = distance <= aiParams.visionRange;
+            const inAngle = Math.abs(radians) <= aiParams.fovAngle * Math.PI / 360;
+            const blocked = inRange && inAngle ? castRay(npcObj.x, npcObj.y, direction, distance).hitWall : null;
+            return { distance, angle: radians * 180 / Math.PI, inRange, inAngle, blocked, sees: blocked === false };
+        }
 
-            if (dist > aiParams.visionRange) return false;
-
-            const angleToPlayer = Math.atan2(dy, dx);
-            let angleDiff = angleToPlayer - npcObj.angle;
-            while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
-            while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-
-            const halfFovRad = (aiParams.fovAngle * Math.PI / 180) / 2;
-            if (Math.abs(angleDiff) > halfFovRad) return false;
-
-            const ray = castRay(npcObj.x, npcObj.y, angleToPlayer, dist);
-            return !ray.hitWall;
+        function audibleNoise(npc) {
+            return noises.find(noise =>
+                noise.alpha > 0.25 && !npc.heardNoises.has(noise) &&
+                Math.hypot(noise.x - npc.x, noise.y - npc.y) <= aiParams.hearingRadius + noise.radius * 0.45
+            );
         }
 
         // 개별 NPC의 FSM 상태 전환
-        function changeNpcState(npcObj, newState, reason) {
-            if (npcObj.state !== newState) {
-                const stateNames = {
-                    PATROL: '순찰',
-                    SEARCH: '수색',
-                    CHASE: '추적'
-                };
-                if (newState === STATES.CHASE) {
-                    gameStats.detectedCount++;
-                }
-                addLog(`[${npcObj.name}] ${stateNames[npcObj.state]} ➔ ${stateNames[newState]} (${reason})`, newState.toLowerCase());
-                npcObj.state = newState;
-                if (npcs[selectedNpcIdx] === npcObj) updateFSMUI();
+        function changeNpcState(npc, newState, reason) {
+            const previous = npc.state;
+            npc.stateReason = reason;
+            if (previous === newState) return;
+            if (newState === STATES.CHASE) {
+                gameStats.detectedCount++; // Existing mission score uses individual chase starts.
+                npc.metrics.chases++;
             }
-            npcObj.stateReason = reason;
-
+            const now = gameStats.elapsedTime;
+            if (now > npc.timelineStarted) {
+                npc.timeline.push({ state: previous, start: npc.timelineStarted, end: now });
+                if (npc.timeline.length > 240) npc.timeline.shift();
+            }
+            npc.timelineStarted = now;
+            npc.lastTransition = { from: previous, to: newState, reason, time: now };
+            npc.state = newState;
+            timelineDirty = true;
+            recordEntry(reason, newState.toLowerCase(), npc, previous, newState);
+            if (npc === npcs[selectedNpcIdx]) updateFSMUI();
         }
 
-        // 우측 FSM UI 업데이트 (관찰 대상 NPC 기준)
         function updateFSMUI() {
-            const targetNpc = npcs[selectedNpcIdx];
-            if (!targetNpc) return;
-
-            for (const state of Object.values(STATES)) {
-                const box = document.getElementById(`fsm-box-${state}`);
-                const isCurrent = state === targetNpc.state;
-                box.className = `fsm-node status-${state}${isCurrent ? ' is-current' : ''}`;
-                box.ariaCurrent = String(isCurrent);
-            }
+            const npc = npcs[selectedNpcIdx];
+            if (npc) drawStateGraph(npc);
         }
 
         // HUD 업데이트
         function updateHUD() {
             const collectedCount = dataCores.filter(c => c.collected).length;
             setText('hud-cores', `${collectedCount} / ${dataCores.length}`);
-            setText('hud-decoys', String(gameStats.decoysLeft));
+            setText('hud-decoys', isLab() ? '무제한' : String(gameStats.decoysLeft));
 
             const mins = Math.floor(Math.max(0, gameStats.remainingTime) / 60);
             const secs = Math.floor(Math.max(0, gameStats.remainingTime) % 60);
             const timeEl = document.getElementById('hud-time');
-            setText('hud-time', `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
-            timeEl.classList.toggle('is-urgent', gameStats.remainingTime <= 20);
+            setText('hud-time', isLab() ? timeLabel(gameStats.elapsedTime) : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
+            timeEl.classList.toggle('is-urgent', !isLab() && gameStats.remainingTime <= 20);
 
             // 상단 은신 상태 배지
             const pill = document.getElementById('stealth-status-pill');
@@ -1056,13 +1403,16 @@
 
         // 돌멩이 유인 투척 함수
         function throwDecoy(targetX, targetY) {
-            if (gameState !== GAME_MODES.PLAYING || isPaused || modal.open) return;
-            if (gameStats.decoysLeft <= 0) {
-                addLog('남은 돌멩이가 없습니다! 하단 [+ 돌멩이 보충]을 눌러 보충할 수 있습니다.', 'info');
+            if (gameState !== GAME_MODES.PLAYING || (isPaused && !isLab()) || modal.open) return;
+            if (!isLab() && gameStats.decoysLeft <= 0) {
+                addLog('남은 돌멩이가 없습니다.');
+                requestDraw();
                 return;
             }
-            gameStats.decoysLeft--;
-            gameStats.decoysUsed++;
+            if (!isLab()) {
+                gameStats.decoysLeft--;
+                gameStats.decoysUsed++;
+            }
             noises.push({ x: targetX, y: targetY, radius: 10, alpha: 1.0, isDecoy: true });
             addLog(`돌멩이 투척 (${Math.round(targetX)}, ${Math.round(targetY)})에 유인 소음 발생`, 'search');
             updateHUD();
@@ -1143,6 +1493,8 @@
                     }
                 }
             }
+
+            if (isLab()) return;
 
             // 데이터 코어 획득 판정
             let allCollected = true;
@@ -1249,42 +1601,39 @@
         function updateAllNPCs(dt) {
             npcs.forEach((npcObj, idx) => {
                 if (gameState !== GAME_MODES.PLAYING) return;
-                const seesPlayer = canNpcSeePlayer(npcObj);
-                const distToPlayer = Math.hypot(player.x - npcObj.x, player.y - npcObj.y);
+                const vision = readVision(npcObj);
+                npcObj.vision = vision;
+                const seesPlayer = vision.sees;
 
                 // 플레이어 체포(접촉) 판정
-                if (gameState === GAME_MODES.PLAYING && distToPlayer <= npcObj.radius + player.radius - 2) {
+                if (!isLab() && vision.distance <= npcObj.radius + player.radius - 2) {
                     triggerGameOver(`${npcObj.name}에게 포획되었습니다!`);
                     return;
                 }
 
-                // 청각 감지
-                let heardNoise = null;
-                for (const n of noises) {
-                    if (n.alpha > 0.25 && !npcObj.heardNoises.has(n)) {
-                        const d = Math.hypot(n.x - npcObj.x, n.y - npcObj.y);
-                        if (d <= aiParams.hearingRadius + n.radius * 0.45) {
-                            heardNoise = n;
-                            break;
-                        }
-                    }
-                }
+                const heardNoise = audibleNoise(npcObj);
+                npcObj.hearingCandidate = heardNoise ?? null;
 
                 // FSM 전이 판단
                 if (seesPlayer) {
                     if (npcObj.state !== STATES.CHASE) npcObj.pathDirty = true;
-                    npcObj.targetPos = { x: player.x, y: player.y };
-                    changeNpcState(npcObj, STATES.CHASE, '플레이어를 시야에서 포착');
-                } else if (npcObj.state === STATES.CHASE && !seesPlayer) {
+                    npcObj.lastSeen = { x: player.x, y: player.y };
+                    npcObj.targetPos = npcObj.lastSeen;
+                    const reason = npcObj.state === STATES.SEARCH ? '플레이어를 다시 발견' : '플레이어를 시야에서 포착';
+                    if (npcObj.state !== STATES.CHASE) changeNpcState(npcObj, STATES.CHASE, reason);
+                } else if (npcObj.state === STATES.CHASE) {
                     npcObj.searchTimer = aiParams.searchDuration;
                     npcObj.pathDirty = true;
                     changeNpcState(npcObj, STATES.SEARCH, '플레이어를 놓쳐 마지막 목격 지점을 수색');
                 } else if (heardNoise) {
                     npcObj.heardNoises.add(heardNoise);
+                    npcObj.lastHeard = heardNoise;
+                    npcObj.metrics.noises++;
                     npcObj.targetPos = { x: heardNoise.x, y: heardNoise.y };
                     npcObj.searchTimer = aiParams.searchDuration;
                     npcObj.pathDirty = true;
                     const noiseType = heardNoise.isDecoy ? '돌멩이 투척음' : '달리기 발소리';
+                    if (npcObj.state === STATES.SEARCH) addLog(`${noiseType} 감지 · 수색 목표 변경`, 'search', npcObj);
                     changeNpcState(npcObj, STATES.SEARCH, `${noiseType} 감지`);
                 }
 
@@ -1319,18 +1668,34 @@
                 }
 
             });
-            updateObservation();
+            const chasing = npcs.some(npc => npc.state === STATES.CHASE);
+            if (chasing && !detectionEpisode) detectionEpisodes++;
+            detectionEpisode = chasing;
         }
 
-        function updateObservation() {
+        function updateObservation(refresh = true) {
             const npc = npcs[selectedNpcIdx];
             if (!npc) return;
+            const vision = refresh ? readVision(npc) : (npc.vision ?? readVision(npc));
+            const candidate = refresh ? audibleNoise(npc) : npc.hearingCandidate;
+            const recentSound = npc.lastHeard;
+            const heard = recentSound && recentSound.alpha > 0.25;
+            const goal = npc.state === STATES.PATROL ? npc.waypoints[npc.currentWaypointIdx] : npc.targetPos;
             setText('stat-reason', npc.stateReason);
-            setText('stat-dist', `${Math.round(Math.hypot(player.x - npc.x, player.y - npc.y))} px`);
-            const seesPlayer = canNpcSeePlayer(npc);
-            setText('stat-los', seesPlayer ? '포착' : '미감지');
-            document.getElementById('stat-los').classList.toggle('is-positive', seesPlayer);
+            setText('stat-dist', `${vision.distance.toFixed(1)} px`);
+            setText('stat-range', `${aiParams.visionRange} px`);
+            setCheck('stat-range-check', vision.inRange ? '충족' : '거리 초과', vision.inRange ? 'pass' : 'fail');
+            const direction = vision.angle < -0.05 ? '왼쪽 ' : vision.angle > 0.05 ? '오른쪽 ' : '';
+            setText('stat-angle', `${direction}${Math.abs(vision.angle).toFixed(1)}°`);
+            setCheck('stat-angle-check', `${vision.inAngle ? '충족' : '시야각 밖'} (±${aiParams.fovAngle / 2}°)`, vision.inAngle ? 'pass' : 'fail');
+            setCheck('stat-wall', vision.blocked === null ? '미검사' : vision.blocked ? '차단' : '열림', vision.blocked === null ? 'idle' : vision.blocked ? 'fail' : 'pass');
+            setCheck('stat-los', vision.sees ? '포착' : '미감지', vision.sees ? 'pass' : 'idle');
+            setCheck('stat-hearing', heard ? '감지' : candidate ? (vision.sees ? '시야 우선' : '감지 후보') : '미감지', heard ? 'pass' : 'idle');
+            setText('stat-noise', recentSound ? `${recentSound.isDecoy ? '투척' : '발소리'} ${positionLabel(recentSound)}` : '—');
+            setText('stat-last-seen', positionLabel(npc.lastSeen));
+            setText('stat-goal', positionLabel(goal));
             setText('stat-timer', npc.state === STATES.SEARCH ? `${Math.max(0, npc.searchTimer).toFixed(1)} 초` : '—');
+            updateMetrics(npc);
         }
 
         function setText(id, text) {
@@ -1438,52 +1803,8 @@
                 });
             }
 
-            // 4. 탈출구 (Exit Zone) 렌더링
-            const pulse = Math.sin(animationTime * 5) * 3;
-            ctx.beginPath();
-            ctx.arc(exitZone.x, exitZone.y, exitZone.radius + pulse, 0, Math.PI * 2);
-            ctx.fillStyle = exitZone.unlocked ? stateTint(STATES.PATROL, 0.22) : 'rgba(100, 116, 139, 0.15)';
-            ctx.fill();
-            ctx.strokeStyle = exitZone.unlocked ? stateColors.PATROL : '#64748b';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([5, 3]);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            ctx.fillStyle = exitZone.unlocked ? '#6ee7b7' : '#94a3b8';
-            ctx.font = 'bold 10px "Noto Sans KR"';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(exitZone.unlocked ? '출구 개방' : '출구 잠김', exitZone.x, exitZone.y);
-
-            // 5. 목표 아이템: 빛나는 데이터 코어 렌더링
-            dataCores.forEach((core, idx) => {
-                if (core.collected) return;
-                const glow = motionPreference.matches ? 0 : Math.sin(animationTime * 6 + idx) * 3;
-
-                // 외곽 후광
-                ctx.beginPath();
-                ctx.arc(core.x, core.y, 13 + glow, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(167, 217, 255, 0.18)';
-                ctx.fill();
-
-                // 다이아몬드 코어 형태
-                ctx.save();
-                ctx.translate(core.x, core.y);
-                ctx.rotate(animationTime * 2);
-                ctx.fillStyle = coreColor;
-                ctx.strokeStyle = '#cffafe';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(0, -8);
-                ctx.lineTo(8, 0);
-                ctx.lineTo(0, 8);
-                ctx.lineTo(-8, 0);
-                ctx.closePath();
-                ctx.fill();
-                ctx.stroke();
-                ctx.restore();
-            });
+            // Objectives are part of the mission display.
+            if (!isLab()) drawMissionObjects(animationTime);
 
             // 6. 선택된 관찰 대상 NPC의 순찰 지점 표시
             const selectedNpc = npcs[selectedNpcIdx];
@@ -1659,6 +1980,55 @@
             }
         }
 
+        function drawMissionObjects(animationTime) {
+            const pulse = Math.sin(animationTime * 5) * 3;
+            ctx.beginPath();
+            ctx.arc(exitZone.x, exitZone.y, exitZone.radius + pulse, 0, Math.PI * 2);
+            ctx.fillStyle = exitZone.unlocked ? stateTint(STATES.PATROL, 0.22) : 'rgba(100, 116, 139, 0.15)';
+            ctx.fill();
+            ctx.strokeStyle = exitZone.unlocked ? stateColors.PATROL : '#64748b';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 3]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = exitZone.unlocked ? '#6ee7b7' : '#94a3b8';
+            ctx.font = 'bold 10px "Noto Sans KR"';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(exitZone.unlocked ? '출구 개방' : '출구 잠김', exitZone.x, exitZone.y);
+
+            // 5. 목표 아이템: 빛나는 데이터 코어 렌더링
+            dataCores.forEach((core, idx) => {
+                if (core.collected) return;
+                const glow = motionPreference.matches ? 0 : Math.sin(animationTime * 6 + idx) * 3;
+
+                // 외곽 후광
+                ctx.beginPath();
+                ctx.arc(core.x, core.y, 13 + glow, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(167, 217, 255, 0.18)';
+                ctx.fill();
+
+                // 다이아몬드 코어 형태
+                ctx.save();
+                ctx.translate(core.x, core.y);
+                ctx.rotate(animationTime * 2);
+                ctx.fillStyle = coreColor;
+                ctx.strokeStyle = '#cffafe';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(0, -8);
+                ctx.lineTo(8, 0);
+                ctx.lineTo(0, 8);
+                ctx.lineTo(-8, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+
+        }
+
         function playingNow() {
             return gameState === GAME_MODES.PLAYING && !isPaused && !modal.open && !document.hidden;
         }
@@ -1667,35 +2037,47 @@
             if (pendingFrame === null && !document.hidden) pendingFrame = requestAnimationFrame(gameLoop);
         }
 
-        // 메인 게임 루프
+        function simulateStep(dt) {
+            for (const npc of npcs) {
+                npc.metrics.durations[npc.state] += dt;
+                npc.timelineTotals[npc.state] += dt;
+            }
+            gameStats.elapsedTime += dt;
+            if (!isLab()) {
+                gameStats.remainingTime = Math.max(0, gameStats.remainingTime - dt);
+                if (!gameStats.remainingTime) {
+                    triggerGameOver('제한 시간이 초과되었습니다.');
+                    updateHUD();
+                    return;
+                }
+            }
+            updatePlayer(dt);
+            if (gameState === GAME_MODES.PLAYING) {
+                updateAllNPCs(dt);
+                updateNoises(dt);
+            }
+            updateHUD();
+        }
+
+        function presentTelemetry(force = false) {
+            if (!force && !historyDirty && !timelineDirty && gameStats.elapsedTime - lastTelemetryAt < 0.17) return;
+            lastTelemetryAt = gameStats.elapsedTime;
+            if (!document.getElementById('panel-observe').hidden) updateObservation(force);
+            refreshHistory();
+        }
+
         function gameLoop(timestamp) {
             pendingFrame = null;
             if (document.hidden) return;
-
-            if (playingNow()) {
-                const rawDt = lastTimestamp === null ? 0 : Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            const active = playingNow();
+            if (active) {
+                const dt = lastTimestamp === null ? 0 : Math.min(0.05, (timestamp - lastTimestamp) / 1000) * simSpeed;
                 lastTimestamp = timestamp;
-                const dt = rawDt * simSpeed;
-                gameStats.elapsedTime += dt;
-                gameStats.remainingTime -= dt;
-
-                if (gameStats.remainingTime <= 0) {
-                    gameStats.remainingTime = 0;
-                    updateHUD();
-                    triggerGameOver('제한 시간이 초과되어 보안 시스템이 완전히 봉쇄되었습니다.');
-                } else {
-                    updatePlayer(dt);
-                    if (gameState === GAME_MODES.PLAYING) {
-                        updateAllNPCs(dt);
-                        updateNoises(dt);
-                    }
-                    updateHUD();
-                }
-            }
-
+                if (dt > 0) simulateStep(dt);
+            } else lastTimestamp = null;
             render();
+            presentTelemetry(!active);
             if (playingNow()) requestDraw();
-            else lastTimestamp = null;
         }
 
         // 마우스 / 터치 좌표 변환 및 도구 실행
@@ -1717,6 +2099,7 @@
         function handleCanvasAction(x, y, isInitialClick = false) {
             if (gameState !== GAME_MODES.PLAYING || modal.open) return;
             const { c, r } = worldToTile(x, y);
+            if (!isLab() && currentTool !== 'decoy') return '지도 편집은 실험 모드에서 사용할 수 있습니다.';
 
             // 유인 도구에서 NPC를 클릭해 관찰 대상으로 전환
             if (isInitialClick && currentTool === 'decoy') {
@@ -1727,7 +2110,7 @@
                         updateFSMUI();
                         updateObservation();
                         requestDraw();
-                        addLog(`관찰 대상 전환: ${npcs[i].name}`, 'info');
+                        addLog('관찰 대상 전환', 'info', npcs[i]);
                         return;
                     }
                 }
@@ -1753,7 +2136,7 @@
                     if (wallDrawMode === 1) {
                         const occupied = [player, ...npcs].some(entity => overlapsTile(entity, c, r));
                         const waypoints = npcs.flatMap(npc => npc.waypoints);
-                        const reserved = [exitZone, ...dataCores.filter(core => !core.collected), ...waypoints].some(point => {
+                        const reserved = waypoints.some(point => {
                             const tile = worldToTile(point.x, point.y);
                             return tile.c === c && tile.r === r;
                         });
@@ -1775,7 +2158,7 @@
                 if (isWalkable(c, r) && npcs[selectedNpcIdx]) {
                     const pos = tileToWorld(c, r);
                     npcs[selectedNpcIdx].waypoints.push(pos);
-                    addLog(`[${npcs[selectedNpcIdx].name}] 순찰 지점 #${npcs[selectedNpcIdx].waypoints.length} 추가`, 'info');
+                    addLog(`순찰 지점 #${npcs[selectedNpcIdx].waypoints.length} 추가`, 'info', npcs[selectedNpcIdx]);
                     requestDraw();
                     return '순찰 지점을 추가했습니다.';
                 }
@@ -1813,7 +2196,14 @@
             touchControls.hidden = !inMission;
             mapKeyboard.disabled = !inMission;
             if (!inMission && cursor) setMapCursor(false);
-            for (const button of [...directionButtons, runButton, throwButton]) button.disabled = !inMission || isPaused;
+            for (const button of [...directionButtons, runButton]) button.disabled = !inMission || isPaused;
+            throwButton.disabled = !inMission || (isPaused && !isLab());
+            document.getElementById('btn-step').disabled = !inMission || !isPaused;
+            document.getElementById('btn-play-pause').disabled = !inMission;
+            document.getElementById('btn-restart').disabled = gameState === GAME_MODES.TITLE;
+            for (const button of toolButtons) button.disabled = button.dataset.tool !== 'decoy' && !isLab();
+            document.getElementById('btn-clear-waypoints').hidden = !isLab();
+            document.getElementById('btn-refill-decoys').hidden = isLab();
         }
 
         function clearInput() {
@@ -1929,7 +2319,7 @@
                     mapKeyboard.focus({ preventScroll: true });
                 } else if (!event.repeat) {
                     const { x, y } = tileToWorld(cursor.c, cursor.r);
-                    const result = currentTool === 'decoy' && isPaused
+                    const result = currentTool === 'decoy' && isPaused && !isLab()
                         ? '투척하려면 게임을 재개하세요.'
                         : handleCanvasAction(x, y, true);
                     announceCursor(result);
@@ -1937,12 +2327,15 @@
                 return;
             }
 
-            if (isPaused || (cursor && event.target === canvas)) return;
+            if (cursor && event.target === canvas) return;
             if (event.code === 'Space') {
                 if (event.target?.closest?.('button, a')) return;
                 event.preventDefault();
                 if (!event.repeat) throwDecoy(player.x, player.y);
-            } else if (step || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'].includes(event.code)) {
+                return;
+            }
+            if (isPaused) return;
+            if (step || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'].includes(event.code)) {
                 if (step) event.preventDefault();
                 keys[event.code] = true;
             }
@@ -1983,7 +2376,7 @@
         function selectStage(mapPreset) {
             stageIndex = STAGES.findIndex(stage => stage.id === mapPreset);
             mapSelect.value = mapPreset;
-            setText('stage-title', `스테이지 ${stageIndex + 1} / ${STAGES.length}`);
+            setText('stage-title', isLab() ? '실험 지도' : `스테이지 ${stageIndex + 1} / ${STAGES.length}`);
         }
 
         function startNewMission(mapPreset, diff) {
@@ -1997,7 +2390,7 @@
             initMap(mapPreset, missionDifficulty);
             gameState = GAME_MODES.PLAYING;
             if (cursor) setMapCursor(false);
-            setPaused(false);
+            setPaused(isLab());
         }
 
         document.getElementById('btn-start-game').addEventListener('click', () => {
@@ -2014,10 +2407,42 @@
             startNewMission(nextStage.id, missionDifficulty);
         });
 
+        document.getElementById('btn-restart').addEventListener('click', restartMission);
+
+        function setWorkspaceMode(mode) {
+            if (workspaceMode === mode) return;
+            workspaceMode = mode;
+            document.getElementById('mode-game').ariaPressed = String(!isLab());
+            document.getElementById('mode-lab').ariaPressed = String(isLab());
+            document.getElementById('hud-core-row').hidden = isLab();
+            document.getElementById('map-legend').classList.toggle('lab-legend', isLab());
+            setText('hud-time-label', isLab() ? '실험 시간' : '남은 시간');
+            setText('btn-reset', isLab() ? '실험 초기화' : '시작 화면');
+            if (!isLab() && currentTool !== 'decoy') {
+                currentTool = 'decoy';
+                for (const button of toolButtons) button.ariaPressed = String(button.dataset.tool === currentTool);
+                renderToolHint();
+            }
+            startNewMission(STAGES[stageIndex].id, missionDifficulty);
+        }
+
+        document.getElementById('mode-game').addEventListener('click', () => setWorkspaceMode('game'));
+        document.getElementById('mode-lab').addEventListener('click', () => setWorkspaceMode('lab'));
+        document.getElementById('btn-step').addEventListener('click', () => {
+            if (gameState !== GAME_MODES.PLAYING || !isPaused || modal.open) return;
+            simulateStep(1 / 60);
+            requestDraw();
+        });
+
         document.getElementById('btn-retry-gameover').addEventListener('click', restartMission);
         document.getElementById('btn-retry-clear').addEventListener('click', restartMission);
 
         document.getElementById('btn-reset').addEventListener('click', () => {
+            if (isLab()) {
+                configureSearchDefault();
+                restartMission();
+                return;
+            }
             gameState = GAME_MODES.TITLE;
             setPaused(false);
             document.getElementById('overlay-gameover').classList.add('hidden');
@@ -2078,7 +2503,7 @@
         });
 
         document.getElementById('btn-clear-waypoints').addEventListener('click', () => {
-            if (npcs[selectedNpcIdx]) {
+            if (isLab() && npcs[selectedNpcIdx]) {
                 const npc = npcs[selectedNpcIdx];
                 npc.waypoints = [];
                 npc.currentWaypointIdx = 0;
@@ -2087,14 +2512,45 @@
                     npc.pathDebug = null;
                     npc.pathDirty = true;
                 }
-                addLog(`[${npc.name}] 순찰 지점이 초기화되었습니다.`, 'info');
+                addLog('순찰 지점이 초기화되었습니다.', 'info', npc);
                 requestDraw();
             }
         });
 
         document.getElementById('btn-clear-log').addEventListener('click', () => {
-            document.getElementById('ai-log').innerHTML = '';
+            resetHistory();
+            refreshHistory();
         });
+        document.getElementById('log-npc-filter').addEventListener('change', () => {
+            historyDirty = true;
+            timelineDirty = true;
+            refreshHistory();
+        });
+
+        const tabs = ['observe', 'settings'].map(name => document.getElementById(`tab-${name}`));
+        function selectInspectorTab(tab) {
+            for (const button of tabs) {
+                const active = button === tab;
+                button.ariaSelected = String(active);
+                button.tabIndex = active ? 0 : -1;
+                document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+            }
+            if (tab === tabs[0]) {
+                updateFSMUI();
+                updateObservation();
+            }
+        }
+        for (const tab of tabs) {
+            tab.addEventListener('click', () => selectInspectorTab(tab));
+            tab.addEventListener('keydown', event => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[1] : tabs.find(button => button !== tab);
+                selectInspectorTab(next);
+                next.focus();
+            });
+        }
 
         for (const [id, key] of [['vis-fov', 'fov'], ['vis-hearing', 'hearing'], ['vis-path', 'path'], ['vis-astar-grid', 'astarGrid']]) {
             document.getElementById(id).addEventListener('change', event => {
@@ -2122,9 +2578,12 @@
         bindSlider('param-speed', 'val-speed', 'baseSpeed', ' px/s');
         bindSlider('param-search-time', 'val-search-time', 'searchDuration', ' 초');
 
+        function configureSearchDefault() {
+            setSliderParam('param-search-time', 'val-search-time', 'searchDuration', 4.0, ' 초');
+        }
         document.getElementById('btn-default-params').addEventListener('click', () => {
             applyDifficulty('normal');
-            setSliderParam('param-search-time', 'val-search-time', 'searchDuration', 4.0, ' 초');
+            configureSearchDefault();
             addLog('NPC AI 파라미터가 기본값으로 복원되었습니다.', 'info');
             updateObservation();
             requestDraw();
