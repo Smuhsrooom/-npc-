@@ -80,7 +80,7 @@
         .map-control select { max-width: 100%; }
         .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
         .tool-btn { min-height: 34px; padding: 6px 9px; font-size: 13px; background: transparent; border-color: transparent; color: var(--muted); }
-        .tool-btn[aria-pressed="true"] { background: #292e23; border-color: #505d3f; color: var(--accent); }
+        .tool-btn[aria-pressed="true"], .touch-controls button[aria-pressed="true"], #btn-map-keyboard[aria-pressed="true"] { background: #292e23; border-color: #505d3f; color: var(--accent); }
         #canvas-wrapper {
             position: relative;
             display: grid;
@@ -109,7 +109,7 @@
         #tool-hint { color: var(--muted); font-size: 13px; padding: 0 13px 12px; }
         .stage-options { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 14px; padding: 10px 13px; border-top: 1px solid var(--border); }
         .layers { color: var(--muted); font-size: 13px; }
-        .layers label { cursor: pointer; }
+        .layers label { cursor: pointer; min-height: 32px; padding-inline: 3px; }
         .layers input { width: 15px; height: 15px; margin: 0 2px 0 0; accent-color: var(--accent); }
         .edit-actions { gap: 5px; }
 
@@ -127,11 +127,11 @@
         .sensor-stats dt { color: var(--muted); }
         .sensor-stats dd { color: var(--text); }
         #stat-los.is-positive { color: var(--chase); }
-        .sensors { display: grid; gap: 10px; }
+        .sensors { display: grid; gap: 7px; }
         .sensor { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; }
         .sensor label { font-size: 14px; }
         .sensor output { font: 12px var(--mono); color: var(--muted); align-self: center; }
-        .sensor input { grid-column: 1 / -1; width: 100%; margin: 0; height: 14px; accent-color: var(--accent); cursor: pointer; }
+        .sensor input { grid-column: 1 / -1; width: 100%; margin: 0; height: 26px; accent-color: var(--accent); cursor: pointer; }
         #ai-log { display: grid; gap: 0; max-height: 165px; overflow: auto; }
         .log-entry { display: grid; grid-template-columns: 43px 1fr; gap: 7px; padding: 6px 0; border-bottom: 1px solid #292e32; font-size: 13px; line-height: 1.42; color: var(--signal, var(--muted)); }
         .log-entry:last-child { border-bottom: 0; }
@@ -155,8 +155,33 @@
         .mission-results dd { font-family: var(--mono); }
         #clear-score { color: var(--accent); }
 
-        .dialog { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; padding: 16px; background: #0b0d0ee0; }
-        .dialog-content { width: min(100%, 550px); max-height: 85vh; overflow: auto; border: 1px solid var(--border); border-radius: 5px; background: var(--panel); padding: clamp(16px, 4vw, 25px); }
+        .dialog {
+            width: min(550px, calc(100% - 32px)); max-height: 85vh; overflow: auto;
+            padding: 0; border: 1px solid var(--border); border-radius: 5px;
+            color: var(--text); background: var(--panel);
+        }
+        .dialog::backdrop { background: #0b0d0ee0; }
+        .sr-only {
+            position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+            overflow: hidden; white-space: nowrap; clip-path: inset(50%);
+        }
+        .touch-controls { display: none; }
+        .touch-controls button { min-height: 44px; min-width: 44px; font-size: 14px; padding-inline: 9px; }
+        .direction-pad { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
+        .direction-pad button { touch-action: none; user-select: none; padding-inline: 0; }
+        .direction-pad button[data-held] { color: var(--accent); border-color: #788953; }
+        .direction-up { grid-column: 2; }
+        .direction-left { grid-column: 1; }
+        .touch-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        @media (max-width: 790px), (any-pointer: coarse) {
+            .touch-controls:not([hidden]) {
+                display: flex; align-items: end; justify-content: space-between; gap: 8px;
+                padding: 9px 10px; border-top: 1px solid var(--border);
+            }
+            .tool-btn, .layers label { min-height: 44px; }
+            .sensor input { height: 44px; }
+        }
+        .dialog-content { padding: clamp(16px, 4vw, 25px); }
         .dialog-content h2 { font-size: 22px; letter-spacing: -.04em; }
         .dialog-content section { padding: 13px 0; border-top: 1px solid var(--border); }
         .dialog-content h3 { font-size: 15px; margin-bottom: 5px; }
@@ -230,10 +255,11 @@
                     <button type="button" data-tool="waypoint" class="tool-btn" aria-pressed="false">순찰 지점 추가</button>
                     <button type="button" data-tool="player" class="tool-btn" aria-pressed="false">위치 옮기기</button>
                 </div>
+                <button id="btn-map-keyboard" class="small-action editor-action" type="button" aria-pressed="false">키보드 지도 조작</button>
             </div>
 
             <div id="canvas-wrapper">
-                <canvas id="simCanvas" tabindex="0" aria-label="NPC 잠입 시뮬레이션 맵" aria-describedby="map-controls"></canvas>
+                <canvas id="simCanvas" tabindex="0" aria-label="NPC 잠입 시뮬레이션 맵" aria-describedby="map-controls tool-hint"></canvas>
                 <span id="stealth-status-pill" class="board-status status-PATROL">미발각</span>
 
                 <div id="overlay-start" class="mission-overlay">
@@ -287,6 +313,19 @@
                 </div>
             </div>
 
+            <div id="touch-controls" class="touch-controls" role="group" aria-label="화면 조작" hidden>
+                <div class="direction-pad" role="group" aria-label="이동">
+                    <button type="button" class="direction-up" data-direction="ArrowUp" aria-label="위로 이동">위</button>
+                    <button type="button" class="direction-left" data-direction="ArrowLeft" aria-label="왼쪽으로 이동">왼쪽</button>
+                    <button type="button" data-direction="ArrowDown" aria-label="아래로 이동">아래</button>
+                    <button type="button" data-direction="ArrowRight" aria-label="오른쪽으로 이동">오른쪽</button>
+                </div>
+                <div class="touch-actions">
+                    <button id="btn-touch-run" type="button" aria-pressed="false">달리기</button>
+                    <button id="btn-touch-throw" type="button">투척</button>
+                </div>
+            </div>
+
             <div class="stage-bottom">
                 <div class="legend" aria-label="지도 범례">
                     <span><i class="legend-core" style="--marker:var(--core)"></i>코어</span>
@@ -302,6 +341,7 @@
                 </div>
             </div>
             <p id="tool-hint">지도에서 투척할 위치를 클릭하세요.</p>
+            <p id="map-announcement" class="sr-only" role="status"></p>
             <div class="stage-options">
                 <div class="layers" role="group" aria-label="지도 표시">
                     <label><input type="checkbox" id="vis-fov" checked>시야</label>
@@ -355,7 +395,7 @@
         </aside>
     </main>
 
-    <div id="info-modal" class="dialog hidden" role="dialog" aria-modal="true" aria-labelledby="info-title">
+    <dialog id="info-modal" class="dialog" aria-labelledby="info-title">
         <div class="dialog-content">
             <div class="section-head">
                 <h2 id="info-title">경비 AI 작동 원리</h2>
@@ -366,7 +406,7 @@
             <section><h3>A* 경로 탐색</h3><p>지금까지 이동한 비용과 목표까지의 예상 비용을 더해 탐색 순서를 정합니다. 이 지도에서는 대각선 이동도 허용합니다.</p></section>
             <button id="btn-confirm-modal" type="button" class="primary">실험실로 돌아가기</button>
         </div>
-    </div>
+    </dialog>
     <script>
         /**
          * 게임 NPC 행동 AI 잠입 시뮬레이터 핵심 로직
@@ -397,10 +437,26 @@
         let isPaused = false;
         let simSpeed = 1.0;
         let currentTool = 'decoy'; // 'decoy', 'wall', 'waypoint', 'player'
-        let isMouseDown = false;
+        let mapPointerId = null;
+        const touchDirections = new Map();
+        let touchRun = false;
+        let cursor = null;
         let wallDrawMode = 1;
-        let lastTimestamp = 0;
-        let isInfoOpen = false;
+        let lastTimestamp = null;
+        let pendingFrame = null;
+        let terrainDirty = true;
+        const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const terrain = document.createElement('canvas');
+        const terrainCtx = terrain.getContext('2d');
+        const tokens = getComputedStyle(document.documentElement);
+        const stateColors = {
+            PATROL: tokens.getPropertyValue('--patrol').trim(),
+            SEARCH: tokens.getPropertyValue('--search').trim(),
+            CHASE: tokens.getPropertyValue('--chase').trim()
+        };
+        const coreColor = tokens.getPropertyValue('--core').trim();
+        const cursorColor = tokens.getPropertyValue('--accent').trim();
+        const stateTint = (state, alpha) => stateColors[state] + Math.round(alpha * 255).toString(16).padStart(2, '0');
 
         // 게임 플레이 통계 및 목표 오브젝트
         const gameStats = {
@@ -435,6 +491,13 @@
         };
 
         const keys = {};
+        const directionSteps = {
+            ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]
+        };
+
+        function directionHeld(code) {
+            return keys[code] || [...touchDirections.values()].some(input => input.code === code);
+        }
 
         // 플레이어 객체
         const player = {
@@ -545,6 +608,7 @@
 
             canvas.width = COLS * TILE_SIZE;
             canvas.height = ROWS * TILE_SIZE;
+            terrainDirty = true;
 
             grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
 
@@ -710,9 +774,12 @@
                 npcSel.appendChild(opt);
             });
             selectedNpcIdx = 0;
+            if (cursor) cursor = worldToTile(player.x, player.y);
 
             updateHUD();
             updateFSMUI();
+            updateObservation();
+            requestDraw();
             addLog(`${{ lab: '보안 연구실', vault: '중앙 금고동', courtyard: '통제 광장' }[preset]} · 경비 ${npcs.length}명`, 'info');
         }
 
@@ -918,11 +985,10 @@
                 }
                 addLog(`[${npcObj.name}] ${stateNames[npcObj.state]} ➔ ${stateNames[newState]} (${reason})`, newState.toLowerCase());
                 npcObj.state = newState;
+                if (npcs[selectedNpcIdx] === npcObj) updateFSMUI();
             }
             npcObj.stateReason = reason;
-            if (npcs[selectedNpcIdx] === npcObj) {
-                updateFSMUI();
-            }
+
         }
 
         // 우측 FSM UI 업데이트 (관찰 대상 NPC 기준)
@@ -941,14 +1007,14 @@
         // HUD 업데이트
         function updateHUD() {
             const collectedCount = dataCores.filter(c => c.collected).length;
-            document.getElementById('hud-cores').textContent = `${collectedCount} / ${dataCores.length}`;
-            document.getElementById('hud-decoys').textContent = gameStats.decoysLeft;
+            setText('hud-cores', `${collectedCount} / ${dataCores.length}`);
+            setText('hud-decoys', String(gameStats.decoysLeft));
 
             const mins = Math.floor(Math.max(0, gameStats.remainingTime) / 60);
             const secs = Math.floor(Math.max(0, gameStats.remainingTime) % 60);
             const timeEl = document.getElementById('hud-time');
-            timeEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-            timeEl.className = gameStats.remainingTime <= 20 ? 'is-urgent' : '';
+            setText('hud-time', `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
+            timeEl.classList.toggle('is-urgent', gameStats.remainingTime <= 20);
 
             // 상단 은신 상태 배지
             const pill = document.getElementById('stealth-status-pill');
@@ -957,13 +1023,15 @@
 
             const intensity = anyChasing ? STATES.CHASE : anySearching ? STATES.SEARCH : STATES.PATROL;
             const status = { PATROL: '미발각', SEARCH: '경비 수색 중', CHASE: '발각됨' };
-            pill.textContent = status[intensity];
-            pill.className = `board-status status-${intensity}`;
+            if (pill.textContent !== status[intensity]) {
+                pill.textContent = status[intensity];
+                pill.className = `board-status status-${intensity}`;
+            }
         }
 
         // 돌멩이 유인 투척 함수
         function throwDecoy(targetX, targetY) {
-            if (gameState !== GAME_MODES.PLAYING || isPaused || isInfoOpen) return;
+            if (gameState !== GAME_MODES.PLAYING || isPaused || modal.open) return;
             if (gameStats.decoysLeft <= 0) {
                 addLog('남은 돌멩이가 없습니다! 하단 [+ 돌멩이 보충]을 눌러 보충할 수 있습니다.', 'info');
                 return;
@@ -973,11 +1041,14 @@
             noises.push({ x: targetX, y: targetY, radius: 10, alpha: 1.0, isDecoy: true });
             addLog(`돌멩이 투척 (${Math.round(targetX)}, ${Math.round(targetY)})에 유인 소음 발생`, 'search');
             updateHUD();
+            requestDraw();
         }
 
         // 게임 오버 / 클리어 트리거
         function triggerGameOver(reason) {
             gameState = GAME_MODES.GAMEOVER;
+            updateInputAvailability();
+            clearInput();
             document.getElementById('gameover-reason').textContent = reason;
             
             const mins = Math.floor(gameStats.elapsedTime / 60);
@@ -988,11 +1059,15 @@
             document.getElementById('go-cores').textContent = `${collectedCount} / ${dataCores.length}`;
 
             document.getElementById('overlay-gameover').classList.remove('hidden');
+            document.getElementById('btn-retry-gameover').focus({ preventScroll: true });
+            requestDraw();
             addLog(`임무 실패 · ${reason}`, 'chase');
         }
 
         function triggerStageClear() {
             gameState = GAME_MODES.CLEAR;
+            updateInputAvailability();
+            clearInput();
             const mins = Math.floor(gameStats.elapsedTime / 60);
             const secs = Math.floor(gameStats.elapsedTime % 60);
             document.getElementById('clear-time').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
@@ -1007,6 +1082,8 @@
 
             document.getElementById('clear-score').textContent = `${totalScore.toLocaleString()}점`;
             document.getElementById('overlay-clear').classList.remove('hidden');
+            document.getElementById('btn-retry-clear').focus({ preventScroll: true });
+            requestDraw();
             addLog(`탈출 성공 · ${totalScore}점`, 'patrol');
         }
 
@@ -1014,12 +1091,12 @@
         function updatePlayer(dt) {
             let vx = 0;
             let vy = 0;
-            if (keys['KeyW'] || keys['ArrowUp']) vy -= 1;
-            if (keys['KeyS'] || keys['ArrowDown']) vy += 1;
-            if (keys['KeyA'] || keys['ArrowLeft']) vx -= 1;
-            if (keys['KeyD'] || keys['ArrowRight']) vx += 1;
+            if (keys['KeyW'] || directionHeld('ArrowUp')) vy -= 1;
+            if (keys['KeyS'] || directionHeld('ArrowDown')) vy += 1;
+            if (keys['KeyA'] || directionHeld('ArrowLeft')) vx -= 1;
+            if (keys['KeyD'] || directionHeld('ArrowRight')) vx += 1;
 
-            player.isSprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']) && (vx !== 0 || vy !== 0);
+            player.isSprinting = !!(keys['ShiftLeft'] || keys['ShiftRight'] || touchRun) && (vx !== 0 || vy !== 0);
             const currentSpeed = player.isSprinting ? player.sprintSpeed : player.walkSpeed;
 
             if (vx !== 0 || vy !== 0) {
@@ -1143,7 +1220,6 @@
         function updateAllNPCs(dt) {
             npcs.forEach((npcObj, idx) => {
                 if (gameState !== GAME_MODES.PLAYING) return;
-                const isSelected = idx === selectedNpcIdx;
                 const seesPlayer = canNpcSeePlayer(npcObj);
                 const distToPlayer = Math.hypot(player.x - npcObj.x, player.y - npcObj.y);
 
@@ -1213,24 +1289,24 @@
                     }
                 }
 
-                // 관찰 대상 NPC의 실시간 센서 데이터 패널 갱신
-                if (isSelected) {
-                    document.getElementById('stat-reason').textContent = npcObj.stateReason;
-                    document.getElementById('stat-dist').textContent = `${Math.round(distToPlayer)} px`;
-                    
-                    const losEl = document.getElementById('stat-los');
-                    if (seesPlayer) {
-                        losEl.textContent = '포착';
-                        losEl.className = 'is-positive';
-                    } else {
-                        losEl.textContent = '미감지';
-                        losEl.className = '';
-                    }
-
-                    document.getElementById('stat-timer').textContent = 
-                        npcObj.state === STATES.SEARCH ? `${Math.max(0, npcObj.searchTimer).toFixed(1)} 초` : '-';
-                }
             });
+            updateObservation();
+        }
+
+        function updateObservation() {
+            const npc = npcs[selectedNpcIdx];
+            if (!npc) return;
+            setText('stat-reason', npc.stateReason);
+            setText('stat-dist', `${Math.round(Math.hypot(player.x - npc.x, player.y - npc.y))} px`);
+            const seesPlayer = canNpcSeePlayer(npc);
+            setText('stat-los', seesPlayer ? '포착' : '미감지');
+            document.getElementById('stat-los').classList.toggle('is-positive', seesPlayer);
+            setText('stat-timer', npc.state === STATES.SEARCH ? `${Math.max(0, npc.searchTimer).toFixed(1)} 초` : '—');
+        }
+
+        function setText(id, text) {
+            const element = document.getElementById(id);
+            if (element.textContent !== text) element.textContent = text;
         }
 
         function updateNoises(dt) {
@@ -1244,10 +1320,9 @@
             }
         }
 
-        // 연구실/보안시설 테마 렌더링
-        function render() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
+        function paintTerrain(ctx) {
+            terrain.width = canvas.width;
+            terrain.height = canvas.height;
             // 1. 연구실 타일 바닥 패턴
             for (let r = 0; r < ROWS; r++) {
                 for (let c = 0; c < COLS; c++) {
@@ -1258,9 +1333,9 @@
                     ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
                     if (grid[r][c] === 2) {
                         // 보안 구역 경고 바닥 타일
-                        ctx.fillStyle = 'rgba(233, 189, 118, 0.08)';
+                        ctx.fillStyle = stateTint(STATES.SEARCH, 0.08);
                         ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-                        ctx.strokeStyle = 'rgba(233, 189, 118, 0.18)';
+                        ctx.strokeStyle = stateTint(STATES.SEARCH, 0.18);
                         ctx.strokeRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
                     }
                 }
@@ -1280,19 +1355,6 @@
                 ctx.moveTo(c * TILE_SIZE, 0);
                 ctx.lineTo(c * TILE_SIZE, canvas.height);
                 ctx.stroke();
-            }
-
-            // 2. A* 탐색 노드 시각화
-            const pathDebug = npcs[selectedNpcIdx]?.pathDebug;
-            if (visOptions.astarGrid && pathDebug) {
-                ctx.fillStyle = 'rgba(242, 145, 131, 0.16)';
-                pathDebug.closedSet.forEach(n => {
-                    ctx.fillRect(n.c * TILE_SIZE + 2, n.r * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-                });
-                ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
-                pathDebug.openSet.forEach(n => {
-                    ctx.fillRect(n.c * TILE_SIZE + 2, n.r * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-                });
             }
 
             // 3. 입체감 있는 메탈 벽면 렌더링
@@ -1326,13 +1388,34 @@
                 }
             }
 
+            terrainDirty = false;
+        }
+
+        function render() {
+            if (terrainDirty) paintTerrain(terrainCtx);
+            const animationTime = motionPreference.matches ? 0 : gameStats.elapsedTime;
+            ctx.drawImage(terrain, 0, 0);
+
+            // 2. A* 탐색 노드 시각화
+            const pathDebug = npcs[selectedNpcIdx]?.pathDebug;
+            if (visOptions.astarGrid && pathDebug) {
+                ctx.fillStyle = stateTint(STATES.CHASE, 0.16);
+                pathDebug.closedSet.forEach(n => {
+                    ctx.fillRect(n.c * TILE_SIZE + 2, n.r * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                });
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+                pathDebug.openSet.forEach(n => {
+                    ctx.fillRect(n.c * TILE_SIZE + 2, n.r * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                });
+            }
+
             // 4. 탈출구 (Exit Zone) 렌더링
-            const pulse = Math.sin(performance.now() * 0.005) * 3;
+            const pulse = Math.sin(animationTime * 5) * 3;
             ctx.beginPath();
             ctx.arc(exitZone.x, exitZone.y, exitZone.radius + pulse, 0, Math.PI * 2);
-            ctx.fillStyle = exitZone.unlocked ? 'rgba(169, 219, 160, 0.22)' : 'rgba(100, 116, 139, 0.15)';
+            ctx.fillStyle = exitZone.unlocked ? stateTint(STATES.PATROL, 0.22) : 'rgba(100, 116, 139, 0.15)';
             ctx.fill();
-            ctx.strokeStyle = exitZone.unlocked ? '#a9dba0' : '#64748b';
+            ctx.strokeStyle = exitZone.unlocked ? stateColors.PATROL : '#64748b';
             ctx.lineWidth = 2;
             ctx.setLineDash([5, 3]);
             ctx.stroke();
@@ -1347,7 +1430,7 @@
             // 5. 목표 아이템: 빛나는 데이터 코어 렌더링
             dataCores.forEach((core, idx) => {
                 if (core.collected) return;
-                const glow = Math.sin(performance.now() * 0.006 + idx) * 3;
+                const glow = motionPreference.matches ? 0 : Math.sin(animationTime * 6 + idx) * 3;
 
                 // 외곽 후광
                 ctx.beginPath();
@@ -1358,8 +1441,8 @@
                 // 다이아몬드 코어 형태
                 ctx.save();
                 ctx.translate(core.x, core.y);
-                ctx.rotate(performance.now() * 0.002);
-                ctx.fillStyle = '#a7d9ff';
+                ctx.rotate(animationTime * 2);
+                ctx.fillStyle = coreColor;
                 ctx.strokeStyle = '#cffafe';
                 ctx.lineWidth = 1.5;
                 ctx.beginPath();
@@ -1380,7 +1463,7 @@
                     const isCurrent = idx === selectedNpc.currentWaypointIdx && selectedNpc.state === STATES.PATROL;
                     ctx.beginPath();
                     ctx.arc(wp.x, wp.y, 6, 0, Math.PI * 2);
-                    ctx.fillStyle = isCurrent ? 'rgba(169, 219, 160, 0.35)' : 'rgba(148, 163, 184, 0.15)';
+                    ctx.fillStyle = isCurrent ? stateTint(STATES.PATROL, 0.35) : 'rgba(148, 163, 184, 0.15)';
                     ctx.fill();
                     ctx.strokeStyle = isCurrent ? '#a9dba0' : '#475569';
                     ctx.lineWidth = 1.2;
@@ -1404,12 +1487,8 @@
                     ctx.moveTo(npcObj.x, npcObj.y);
                     npcObj.path.forEach(pt => ctx.lineTo(pt.x, pt.y));
                     
-                    const pathColors = {
-                        PATROL: isSelected ? 'rgba(169, 219, 160, 0.7)' : 'rgba(169, 219, 160, 0.25)',
-                        SEARCH: 'rgba(233, 189, 118, 0.75)',
-                        CHASE: 'rgba(242, 145, 131, 0.85)'
-                    };
-                    ctx.strokeStyle = pathColors[npcObj.state];
+                    const pathOpacity = { PATROL: isSelected ? 0.7 : 0.25, SEARCH: 0.75, CHASE: 0.85 };
+                    ctx.strokeStyle = stateTint(npcObj.state, pathOpacity[npcObj.state]);
                     ctx.lineWidth = isSelected ? 2.5 : 1.5;
                     ctx.setLineDash([4, 4]);
                     ctx.stroke();
@@ -1441,20 +1520,11 @@
                     }
                     ctx.closePath();
 
-                    const fovFill = {
-                        PATROL: 'rgba(169, 219, 160, 0.14)',
-                        SEARCH: 'rgba(233, 189, 118, 0.22)',
-                        CHASE: 'rgba(242, 145, 131, 0.28)'
-                    };
-                    const fovStroke = {
-                        PATROL: 'rgba(169, 219, 160, 0.4)',
-                        SEARCH: 'rgba(233, 189, 118, 0.55)',
-                        CHASE: 'rgba(242, 145, 131, 0.7)'
-                    };
-
-                    ctx.fillStyle = fovFill[npcObj.state];
+                    const fillOpacity = { PATROL: 0.14, SEARCH: 0.22, CHASE: 0.28 };
+                    const edgeOpacity = { PATROL: 0.4, SEARCH: 0.55, CHASE: 0.7 };
+                    ctx.fillStyle = stateTint(npcObj.state, fillOpacity[npcObj.state]);
                     ctx.fill();
-                    ctx.strokeStyle = fovStroke[npcObj.state];
+                    ctx.strokeStyle = stateTint(npcObj.state, edgeOpacity[npcObj.state]);
                     ctx.lineWidth = 1;
                     ctx.stroke();
                 }
@@ -1491,12 +1561,6 @@
             ctx.fillText(player.isSprinting ? '달리기' : '플레이어', player.x, player.y - player.radius - 7);
 
             // 10. 모든 NPC 본체 및 상태 배지 렌더링
-            const npcColors = {
-                PATROL: '#a9dba0',
-                SEARCH: '#e9bd76',
-                CHASE: '#f29183'
-            };
-
             npcs.forEach((npcObj, idx) => {
                 const isSelected = idx === selectedNpcIdx;
 
@@ -1520,7 +1584,7 @@
                 // NPC 본체
                 ctx.beginPath();
                 ctx.arc(npcObj.x, npcObj.y, npcObj.radius, 0, Math.PI * 2);
-                ctx.fillStyle = npcColors[npcObj.state];
+                ctx.fillStyle = stateColors[npcObj.state];
                 ctx.fill();
                 ctx.strokeStyle = '#0f172a';
                 ctx.lineWidth = 2;
@@ -1544,7 +1608,7 @@
                 ctx.beginPath();
                 ctx.roundRect(boxX, boxY, boxW, boxH, 4);
                 ctx.fill();
-                ctx.strokeStyle = npcColors[npcObj.state];
+                ctx.strokeStyle = stateColors[npcObj.state];
                 ctx.lineWidth = 1.2;
                 ctx.stroke();
 
@@ -1553,15 +1617,35 @@
                 ctx.textBaseline = 'middle';
                 ctx.fillText(label, npcObj.x, boxY + boxH / 2);
             });
+
+            if (cursor) {
+                const x = cursor.c * TILE_SIZE + 2;
+                const y = cursor.r * TILE_SIZE + 2;
+                ctx.strokeStyle = '#101214';
+                ctx.lineWidth = 5;
+                ctx.strokeRect(x, y, TILE_SIZE - 4, TILE_SIZE - 4);
+                ctx.strokeStyle = cursorColor;
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x, y, TILE_SIZE - 4, TILE_SIZE - 4);
+            }
+        }
+
+        function playingNow() {
+            return gameState === GAME_MODES.PLAYING && !isPaused && !modal.open && !document.hidden;
+        }
+
+        function requestDraw() {
+            if (pendingFrame === null && !document.hidden) pendingFrame = requestAnimationFrame(gameLoop);
         }
 
         // 메인 게임 루프
         function gameLoop(timestamp) {
-            if (!lastTimestamp) lastTimestamp = timestamp;
-            const rawDt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
-            lastTimestamp = timestamp;
+            pendingFrame = null;
+            if (document.hidden) return;
 
-            if (gameState === GAME_MODES.PLAYING && !isPaused && !isInfoOpen) {
+            if (playingNow()) {
+                const rawDt = lastTimestamp === null ? 0 : Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+                lastTimestamp = timestamp;
                 const dt = rawDt * simSpeed;
                 gameStats.elapsedTime += dt;
                 gameStats.remainingTime -= dt;
@@ -1581,17 +1665,17 @@
             }
 
             render();
-            requestAnimationFrame(gameLoop);
+            if (playingNow()) requestDraw();
+            else lastTimestamp = null;
         }
 
         // 마우스 / 터치 좌표 변환 및 도구 실행
         function getCanvasCoords(e) {
             const rect = canvas.getBoundingClientRect();
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            if (e.clientX < rect.left || e.clientX >= rect.right || e.clientY < rect.top || e.clientY >= rect.bottom) return null;
             return {
-                x: (clientX - rect.left) * (canvas.width / rect.width),
-                y: (clientY - rect.top) * (canvas.height / rect.height)
+                x: (e.clientX - rect.left) * (canvas.width / rect.width),
+                y: (e.clientY - rect.top) * (canvas.height / rect.height)
             };
         }
 
@@ -1602,7 +1686,7 @@
         }
 
         function handleCanvasAction(x, y, isInitialClick = false) {
-            if (gameState !== GAME_MODES.PLAYING || isInfoOpen) return;
+            if (gameState !== GAME_MODES.PLAYING || modal.open) return;
             const { c, r } = worldToTile(x, y);
 
             // 유인 도구에서 NPC를 클릭해 관찰 대상으로 전환
@@ -1612,6 +1696,8 @@
                         selectedNpcIdx = i;
                         document.getElementById('npc-selector').value = i;
                         updateFSMUI();
+                        updateObservation();
+                        requestDraw();
                         addLog(`관찰 대상 전환: ${npcs[i].name}`, 'info');
                         return;
                     }
@@ -1624,7 +1710,11 @@
                 if (fitsAt(player, x, y)) {
                     player.x = x;
                     player.y = y;
+                    updateObservation();
+                    requestDraw();
+                    return '플레이어를 옮겼습니다.';
                 }
+                return '이 칸에는 이동할 수 없습니다.';
             } else if (currentTool === 'wall') {
                 if (r > 0 && r < ROWS - 1 && c > 0 && c < COLS - 1) {
                     if (isInitialClick) {
@@ -1638,80 +1728,191 @@
                             const tile = worldToTile(point.x, point.y);
                             return tile.c === c && tile.r === r;
                         });
-                        if (occupied || reserved) return;
+                        if (occupied || reserved) return '사용 중인 칸에는 벽을 놓을 수 없습니다.';
                     }
                     grid[r][c] = wallDrawMode;
+                    terrainDirty = true;
                     npcs.forEach(npc => {
                         npc.path = [];
                         npc.pathDebug = null;
                         npc.pathDirty = true;
                     });
+                    updateObservation();
+                    requestDraw();
+                    return wallDrawMode === 1 ? '벽을 추가했습니다.' : '벽을 제거했습니다.';
                 }
+                return '지도 가장자리는 바꿀 수 없습니다.';
             } else if (currentTool === 'waypoint' && isInitialClick) {
                 if (isWalkable(c, r) && npcs[selectedNpcIdx]) {
                     const pos = tileToWorld(c, r);
                     npcs[selectedNpcIdx].waypoints.push(pos);
                     addLog(`[${npcs[selectedNpcIdx].name}] 순찰 지점 #${npcs[selectedNpcIdx].waypoints.length} 추가`, 'info');
+                    requestDraw();
+                    return '순찰 지점을 추가했습니다.';
                 }
+                return '빈 칸을 선택하세요.';
             }
         }
 
-        // 이벤트 리스너 등록
-        canvas.addEventListener('mousedown', (e) => {
-            isMouseDown = true;
-            const { x, y } = getCanvasCoords(e);
-            handleCanvasAction(x, y, true);
+        function paintTileFromPointer(event, start) {
+            const point = getCanvasCoords(event);
+            if (point) handleCanvasAction(point.x, point.y, start);
+        }
+
+        canvas.addEventListener('pointerdown', event => {
+            if (event.button !== 0 || mapPointerId !== null || gameState !== GAME_MODES.PLAYING) return;
+            mapPointerId = event.pointerId;
+            canvas.setPointerCapture(event.pointerId);
+            paintTileFromPointer(event, true);
         });
-
-        canvas.addEventListener('mousemove', (e) => {
-            if (!isMouseDown) return;
-            const { x, y } = getCanvasCoords(e);
-            handleCanvasAction(x, y, false);
+        canvas.addEventListener('pointermove', event => {
+            if (event.pointerId === mapPointerId) paintTileFromPointer(event, false);
         });
+        function endMapPointer(event) {
+            if (event.pointerId === mapPointerId) mapPointerId = null;
+        }
+        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, endMapPointer);
 
-        window.addEventListener('mouseup', () => {
-            isMouseDown = false;
-        });
+        const touchControls = document.getElementById('touch-controls');
+        const runButton = document.getElementById('btn-touch-run');
+        const throwButton = document.getElementById('btn-touch-throw');
+        const directionButtons = document.querySelectorAll('[data-direction]');
+        const mapKeyboard = document.getElementById('btn-map-keyboard');
 
-        canvas.addEventListener('touchstart', (e) => {
-            isMouseDown = true;
-            const { x, y } = getCanvasCoords(e);
-            handleCanvasAction(x, y, true);
-        }, { passive: true });
-
-        canvas.addEventListener('touchmove', (e) => {
-            if (!isMouseDown) return;
-            const { x, y } = getCanvasCoords(e);
-            handleCanvasAction(x, y, false);
-        }, { passive: true });
+        function updateInputAvailability() {
+            const inMission = gameState === GAME_MODES.PLAYING;
+            touchControls.hidden = !inMission;
+            mapKeyboard.disabled = !inMission;
+            if (!inMission && cursor) setMapCursor(false);
+            for (const button of [...directionButtons, runButton, throwButton]) button.disabled = !inMission || isPaused;
+        }
 
         function clearInput() {
             for (const code of Object.keys(keys)) delete keys[code];
-            isMouseDown = false;
+            if (mapPointerId !== null && canvas.hasPointerCapture(mapPointerId)) canvas.releasePointerCapture(mapPointerId);
+            mapPointerId = null;
+            for (const { button } of touchDirections.values()) button.removeAttribute('data-held');
+            touchDirections.clear();
+            touchRun = false;
+            runButton.ariaPressed = 'false';
+            player.isSprinting = false;
+            lastTimestamp = null;
         }
 
-        window.addEventListener('touchend', () => { isMouseDown = false; });
-        window.addEventListener('touchcancel', () => { isMouseDown = false; });
-        window.addEventListener('blur', clearInput);
+        function clearDirection(event) {
+            const entry = touchDirections.get(event.pointerId);
+            if (!entry) return;
+            touchDirections.delete(event.pointerId);
+            if (![...touchDirections.values()].some(value => value.button === entry.button)) entry.button.removeAttribute('data-held');
+        }
 
-        window.addEventListener('keydown', (e) => {
-            if (gameState !== GAME_MODES.PLAYING || isPaused || isInfoOpen ||
-                e.target?.closest?.('input, select, textarea, [contenteditable]')) return;
-            keys[e.code] = true;
-            if (e.code.startsWith('Arrow')) e.preventDefault();
-            if (e.code === 'Space') {
-                if (e.target?.closest?.('button, a')) return;
-                e.preventDefault();
-                if (e.repeat) return;
-                const targetNpc = npcs[selectedNpcIdx] || npcs[0];
-                const angle = targetNpc ? Math.atan2(targetNpc.y - player.y, targetNpc.x - player.x) : 0;
-                const throwX = Math.max(TILE_SIZE, Math.min(canvas.width - TILE_SIZE, player.x + Math.cos(angle) * 90));
-                const throwY = Math.max(TILE_SIZE, Math.min(canvas.height - TILE_SIZE, player.y + Math.sin(angle) * 90));
-                throwDecoy(throwX, throwY);
+        function throwTowardGuard() {
+            const target = npcs[selectedNpcIdx];
+            const angle = target ? Math.atan2(target.y - player.y, target.x - player.x) : 0;
+            const x = Math.max(TILE_SIZE, Math.min(canvas.width - TILE_SIZE, player.x + Math.cos(angle) * 90));
+            const y = Math.max(TILE_SIZE, Math.min(canvas.height - TILE_SIZE, player.y + Math.sin(angle) * 90));
+            throwDecoy(x, y);
+        }
+
+        for (const button of directionButtons) {
+            button.addEventListener('pointerdown', event => {
+                if (event.button !== 0 || !playingNow()) return;
+                button.setPointerCapture(event.pointerId);
+                button.setAttribute('data-held', '');
+                touchDirections.set(event.pointerId, { code: button.dataset.direction, button });
+            });
+            for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, clearDirection);
+            button.addEventListener('click', event => {
+                if (event.detail !== 0 || !playingNow()) return;
+                const code = button.dataset.direction;
+                const wasHeld = keys[code];
+                keys[code] = true;
+                updatePlayer(0.1);
+                keys[code] = wasHeld;
+                requestDraw();
+            });
+        }
+        runButton.addEventListener('click', () => {
+            if (!playingNow()) return;
+            touchRun = !touchRun;
+            runButton.ariaPressed = String(touchRun);
+        });
+        throwButton.addEventListener('click', throwTowardGuard);
+
+        function announceCursor(action = '') {
+            const { c, r } = cursor;
+            const tile = isWalkable(c, r) ? '바닥' : '벽';
+            setText('map-announcement', `${r + 1}행 ${c + 1}열, ${tile}. ${action}`.trim());
+        }
+
+        function setMapCursor(enabled) {
+            cursor = enabled ? worldToTile(player.x, player.y) : null;
+            mapKeyboard.ariaPressed = String(enabled);
+            renderToolHint();
+            if (enabled) {
+                clearInput();
+                canvas.focus({ preventScroll: true });
+                announceCursor('키보드 지도 조작을 시작했습니다.');
+            } else {
+                setText('map-announcement', '키보드 지도 조작을 끝냈습니다.');
+            }
+            requestDraw();
+        }
+
+        mapKeyboard.addEventListener('click', () => {
+            if (gameState === GAME_MODES.PLAYING) setMapCursor(!cursor);
+        });
+
+        window.addEventListener('blur', () => {
+            clearInput();
+            requestDraw();
+        });
+        document.addEventListener('visibilitychange', () => {
+            clearInput();
+            if (document.hidden && pendingFrame !== null) {
+                cancelAnimationFrame(pendingFrame);
+                pendingFrame = null;
+            } else requestDraw();
+        });
+        motionPreference.addEventListener('change', requestDraw);
+
+        window.addEventListener('keydown', event => {
+            if (gameState !== GAME_MODES.PLAYING || modal.open ||
+                event.target?.closest?.('input, select, textarea, [contenteditable]')) return;
+
+            const step = directionSteps[event.code];
+            if (cursor && event.target === canvas && (step || event.code === 'Enter' || event.code === 'Escape')) {
+                event.preventDefault();
+                if (step) {
+                    cursor.c = Math.max(0, Math.min(COLS - 1, cursor.c + step[0]));
+                    cursor.r = Math.max(0, Math.min(ROWS - 1, cursor.r + step[1]));
+                    announceCursor();
+                    requestDraw();
+                } else if (event.code === 'Escape') {
+                    setMapCursor(false);
+                    mapKeyboard.focus({ preventScroll: true });
+                } else if (!event.repeat) {
+                    const { x, y } = tileToWorld(cursor.c, cursor.r);
+                    const result = currentTool === 'decoy' && isPaused
+                        ? '투척하려면 게임을 재개하세요.'
+                        : handleCanvasAction(x, y, true);
+                    announceCursor(result);
+                }
+                return;
+            }
+
+            if (isPaused || (cursor && event.target === canvas)) return;
+            if (event.code === 'Space') {
+                if (event.target?.closest?.('button, a')) return;
+                event.preventDefault();
+                if (!event.repeat) throwTowardGuard();
+            } else if (step || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'].includes(event.code)) {
+                if (step) event.preventDefault();
+                keys[event.code] = true;
             }
         });
-        window.addEventListener('keyup', (e) => {
-            keys[e.code] = false;
+        window.addEventListener('keyup', event => {
+            keys[event.code] = false;
         });
 
         // 도구 버튼 전환
@@ -1721,12 +1922,20 @@
             waypoint: '빈 칸을 클릭해 선택한 경비의 순찰 지점을 추가하세요.',
             player: '이동할 빈 칸을 클릭하세요.'
         };
+        function renderToolHint() {
+            const prefix = cursor ? '방향키로 칸 이동 · Enter로 적용 · Esc로 종료. ' : '';
+            const instruction = cursor ? {
+                decoy: '투척할 칸을 선택하세요.', wall: '벽을 추가하거나 제거할 칸을 선택하세요.',
+                waypoint: '선택한 경비의 순찰 지점을 추가할 칸을 고르세요.', player: '이동할 빈 칸을 선택하세요.'
+            }[currentTool] : toolHints[currentTool];
+            setText('tool-hint', prefix + instruction);
+        }
         const toolButtons = document.querySelectorAll('.tool-btn');
         for (const button of toolButtons) {
             button.addEventListener('click', () => {
                 currentTool = button.dataset.tool;
                 for (const item of toolButtons) item.ariaPressed = String(item === button);
-                document.getElementById('tool-hint').textContent = toolHints[currentTool];
+                renderToolHint();
             });
         }
 
@@ -1740,8 +1949,8 @@
             document.getElementById('map-preset').value = mapPreset;
             initMap(mapPreset, diff);
             gameState = GAME_MODES.PLAYING;
+            if (cursor) setMapCursor(false);
             setPaused(false);
-            canvas.focus();
         }
 
         document.getElementById('btn-start-game').addEventListener('click', () => {
@@ -1764,14 +1973,18 @@
 
         document.getElementById('btn-reset').addEventListener('click', () => {
             gameState = GAME_MODES.TITLE;
+            setPaused(false);
             document.getElementById('overlay-gameover').classList.add('hidden');
             document.getElementById('overlay-clear').classList.add('hidden');
             document.getElementById('overlay-start').classList.remove('hidden');
+            document.getElementById('btn-start-game').focus({ preventScroll: true });
         });
 
         document.getElementById('npc-selector').addEventListener('change', (e) => {
             selectedNpcIdx = parseInt(e.target.value, 10) || 0;
             updateFSMUI();
+            updateObservation();
+            requestDraw();
         });
 
         document.getElementById('map-preset').addEventListener('change', (e) => {
@@ -1786,7 +1999,9 @@
             const btn = document.getElementById('btn-play-pause');
             icon.textContent = isPaused ? '재개' : '일시정지';
             btn.ariaPressed = String(isPaused);
-            if (!isPaused) canvas.focus();
+            updateInputAvailability();
+            if (!isPaused && gameState === GAME_MODES.PLAYING) canvas.focus({ preventScroll: true });
+            requestDraw();
         }
 
         document.getElementById('btn-play-pause').addEventListener('click', () => setPaused(!isPaused));
@@ -1814,6 +2029,7 @@
                     npc.pathDirty = true;
                 }
                 addLog(`[${npc.name}] 순찰 지점이 초기화되었습니다.`, 'info');
+                requestDraw();
             }
         });
 
@@ -1821,11 +2037,12 @@
             document.getElementById('ai-log').innerHTML = '';
         });
 
-        // 시각화 체크박스
-        document.getElementById('vis-fov').addEventListener('change', (e) => visOptions.fov = e.target.checked);
-        document.getElementById('vis-hearing').addEventListener('change', (e) => visOptions.hearing = e.target.checked);
-        document.getElementById('vis-path').addEventListener('change', (e) => visOptions.path = e.target.checked);
-        document.getElementById('vis-astar-grid').addEventListener('change', (e) => visOptions.astarGrid = e.target.checked);
+        for (const [id, key] of [['vis-fov', 'fov'], ['vis-hearing', 'hearing'], ['vis-path', 'path'], ['vis-astar-grid', 'astarGrid']]) {
+            document.getElementById(id).addEventListener('change', event => {
+                visOptions[key] = event.target.checked;
+                requestDraw();
+            });
+        }
 
         // AI 파라미터 슬라이더 연결
         function bindSlider(id, valId, paramKey, unit) {
@@ -1835,6 +2052,8 @@
                 const val = parseFloat(slider.value);
                 aiParams[paramKey] = val;
                 display.textContent = `${paramKey === 'searchDuration' ? val.toFixed(1) : val}${unit}`;
+                updateObservation();
+                requestDraw();
             });
         }
 
@@ -1848,33 +2067,41 @@
             applyDifficulty('normal');
             setSliderParam('param-search-time', 'val-search-time', 'searchDuration', 4.0, ' 초');
             addLog('NPC AI 파라미터가 기본값으로 복원되었습니다.', 'info');
+            updateObservation();
+            requestDraw();
         });
 
-        // 알고리즘 설명 모달 제어
         const modal = document.getElementById('info-modal');
         const infoButton = document.getElementById('btn-info');
         const closeInfoButton = document.getElementById('btn-close-modal');
-        function closeInfo() {
-            isInfoOpen = false;
-            modal.classList.add('hidden');
-            infoButton.focus();
-        }
+        const confirmInfoButton = document.getElementById('btn-confirm-modal');
+        function closeInfo() { modal.close(); }
         infoButton.addEventListener('click', () => {
-            isInfoOpen = true;
             clearInput();
-            modal.classList.remove('hidden');
+            modal.showModal();
             closeInfoButton.focus();
+            requestDraw();
         });
         closeInfoButton.addEventListener('click', closeInfo);
-        document.getElementById('btn-confirm-modal').addEventListener('click', closeInfo);
-        window.addEventListener('keydown', e => {
-            if (isInfoOpen && e.code === 'Escape') closeInfo();
+        confirmInfoButton.addEventListener('click', closeInfo);
+        modal.addEventListener('keydown', event => {
+            if (event.key !== 'Tab') return;
+            if (event.shiftKey && document.activeElement === closeInfoButton) {
+                event.preventDefault();
+                confirmInfoButton.focus();
+            } else if (!event.shiftKey && document.activeElement === confirmInfoButton) {
+                event.preventDefault();
+                closeInfoButton.focus();
+            }
+        });
+        modal.addEventListener('close', () => {
+            infoButton.focus({ preventScroll: true });
+            requestDraw();
         });
 
-        // 초기 실행 (배경 맵 로드 후 타이틀 오버레이 대기)
-        window.onload = function () {
+        window.onload = () => {
+            updateInputAvailability();
             initMap('lab', 'normal');
-            requestAnimationFrame(gameLoop);
         };
     </script>
 </body>
