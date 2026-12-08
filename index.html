@@ -69,10 +69,16 @@
         .stage-top { min-height: 66px; border-bottom: 1px solid var(--border); }
         .stage-heading { min-width: 0; display: flex; align-items: center; gap: 12px; }
         .stage-top h2 { font-size: 17px; letter-spacing: -.035em; white-space: nowrap; }
-        .hud, .hud div { display: flex; align-items: baseline; gap: 9px; }
-        .hud { column-gap: 18px; row-gap: 6px; flex-wrap: wrap; }
-        .hud dt { font-size: 13px; color: var(--muted); }
-        .hud dd { font: 650 14px var(--mono); white-space: nowrap; }
+        .board-hud {
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+            gap: 5px 12px; padding: 6px 11px; border-bottom: 1px solid #394349; background: #151a1d;
+        }
+        .board-hud dl, .board-hud dl > div { display: flex; align-items: baseline; }
+        .board-hud dl { flex: 1 1 auto; flex-wrap: wrap; column-gap: 21px; row-gap: 4px; }
+        .board-hud dl > div { gap: 7px; }
+        .board-hud dt { font-size: 12px; color: var(--muted); white-space: nowrap; }
+        .board-hud dd { font: 650 14px/1.35 var(--mono); white-space: nowrap; }
+        #canvas-wrapper:has(.mission-overlay:not(.hidden)) .board-hud { visibility: hidden; }
         #hud-cores { color: var(--core); }
         #hud-time { color: var(--accent); }
         #hud-time.is-urgent { color: var(--chase); }
@@ -91,17 +97,17 @@
         #canvas-wrapper {
             position: relative;
             display: grid;
-            place-items: center;
+            grid-template-rows: auto minmax(0, 1fr);
             overflow: hidden;
             height: clamp(431px, 58vh, 648px);
             background: #14191e;
         }
+        .board-map { display: grid; place-items: center; min-width: 0; min-height: 0; }
         #simCanvas { display: block; max-width: 100%; max-height: 100%; touch-action: none; }
         #simCanvas:focus-visible { outline-offset: -3px; }
         .board-status {
-            position: absolute; top: 12px; right: 12px; z-index: 1; pointer-events: none;
-            padding: 5px 9px; border: 1px solid #394349; border-radius: 3px;
-            color: var(--signal, var(--patrol)); background: #151a1dec; font-size: 13px; font-weight: 650;
+            margin-left: auto; white-space: nowrap;
+            color: var(--signal, var(--patrol)); font-size: 12px; font-weight: 650;
         }
         .board-status::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; vertical-align: 2px; background: currentColor; }
         .stage-bottom { border-top: 1px solid var(--border); padding-block: 10px 8px; }
@@ -218,10 +224,14 @@
             .stage-heading { width: 100%; justify-content: space-between; gap: 8px; }
             .map-control { gap: 5px; }
             .map-control select { padding-inline: 7px; }
-            .hud { width: 100%; justify-content: space-between; column-gap: 6px; }
-            .hud div { gap: 4px; }
-            .hud dt { font-size: 12px; }
-            .hud dd { font-size: 13px; }
+            .board-hud { padding: 5px 7px; gap: 4px 8px; }
+            .board-hud dl { justify-content: space-between; column-gap: 8px; }
+            .board-hud dl > div { flex-direction: column; gap: 1px; align-items: flex-start; }
+            .board-hud dt { font-size: 11px; }
+            .board-hud dd { font-size: 12px; }
+            .board-status { font-size: 11px; }
+            .board-status::before { width: 5px; height: 5px; margin-right: 4px; }
+            #stamina-meter { width: 27px; }
             .tool-group { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
             .tool-btn { padding-inline: 3px; line-height: 1.3; word-break: keep-all; text-wrap: balance; }
             .stage-options .edit-actions { gap: 4px; }
@@ -319,7 +329,8 @@
             .direction-up, .direction-left { grid-column: auto; }
             .inspector { display: flex; flex-direction: column; }
             .inspect-section { overflow: auto; min-height: 0; }
-            #canvas-wrapper { flex: 1 1 0; min-height: 0; height: auto; container-type: size; }
+            #canvas-wrapper { flex: 1 1 0; min-height: 0; height: auto; }
+            .board-map { container-type: size; }
             #simCanvas { width: min(100cqw, calc(100cqh * 5 / 3)); height: auto; max-height: 100%; }
         }
         @media (min-width: 1000px) and (max-width: 1190px) {
@@ -373,15 +384,6 @@
                         <select id="map-preset"></select>
                     </label>
                 </div>
-                <dl class="hud">
-                    <div id="hud-core-row"><dt>회수한 코어</dt><dd id="hud-cores">0 / 3</dd></div>
-                    <div><dt>돌멩이</dt><dd id="hud-decoys">3</dd></div>
-                    <div class="stamina">
-                        <dt>스태미나</dt>
-                        <dd><progress id="stamina-meter" max="100" value="100" aria-label="달리기 스태미나"></progress><span id="hud-stamina">100%</span></dd>
-                    </div>
-                    <div><dt id="hud-time-label">남은 시간</dt><dd id="hud-time">02:00</dd></div>
-                </dl>
             </div>
             <div class="stage-tools">
                 <div id="tool-selector" class="tool-group" role="group" aria-label="지도 도구">
@@ -400,8 +402,21 @@
             </div>
 
             <div id="canvas-wrapper">
-                <canvas id="simCanvas" tabindex="0" aria-label="NPC 잠입 시뮬레이션 맵" aria-describedby="map-controls tool-hint"></canvas>
-                <span id="stealth-status-pill" class="board-status status-PATROL">미발각</span>
+                <div class="board-hud">
+                    <dl aria-label="게임 상태">
+                        <div id="hud-core-row"><dt>코어</dt><dd id="hud-cores">0 / 3</dd></div>
+                        <div><dt>돌멩이</dt><dd id="hud-decoys">3</dd></div>
+                        <div class="stamina">
+                            <dt>스태미나</dt>
+                            <dd><progress id="stamina-meter" max="100" value="100" aria-label="달리기 스태미나"></progress><span id="hud-stamina">100%</span></dd>
+                        </div>
+                        <div><dt id="hud-time-label">남은 시간</dt><dd id="hud-time">02:00</dd></div>
+                    </dl>
+                    <span id="stealth-status-pill" class="board-status status-PATROL">미발각</span>
+                </div>
+                <div class="board-map">
+                    <canvas id="simCanvas" tabindex="0" aria-label="NPC 잠입 시뮬레이션 맵" aria-describedby="map-controls tool-hint"></canvas>
+                </div>
 
                 <div id="overlay-start" class="mission-overlay">
                     <div class="mission-copy">
