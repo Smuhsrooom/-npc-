@@ -76,6 +76,12 @@
         #hud-cores { color: var(--core); }
         #hud-time { color: var(--accent); }
         #hud-time.is-urgent { color: var(--chase); }
+        .stamina dd { display: flex; align-items: center; gap: 4px; }
+        #stamina-meter { width: 56px; height: 7px; accent-color: var(--accent); }
+        .stamina[data-exhausted] #stamina-meter { accent-color: var(--search); }
+        .stamina[data-exhausted] dd { color: var(--search); }
+        #hud-stamina { min-width: 4ch; text-align: right; }
+        .bindings .stamina-hint { font-size: 11px; }
         .stage-tools { justify-content: flex-start; padding-block: 6px; border-bottom: 1px solid var(--border); background: #141719; }
         .map-control { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
         .map-control select { min-width: 0; max-width: 100%; }
@@ -265,18 +271,19 @@
         .experiment-detail { margin-top: 11px; padding-top: 7px; border-top: 1px solid var(--border); }
         .experiment-detail summary { cursor: pointer; font-size: 14px; font-weight: 650; padding: 4px 0; }
         .experiment-detail .small-note { margin-top: 5px; }
-        .history { flex: 0 0 171px; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--border); }
-        .history-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 11px; }
+        .history { flex: 0 0 171px; min-height: 0; min-width: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; border-top: 1px solid var(--border); }
+        .history-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 9px; padding: 5px 11px; }
         .history-head h2 { font-size: 15px; white-space: nowrap; }
-        .history-controls { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-        .history-controls select { min-height: 29px; padding-block: 3px; font-size: 13px; }
-        .timeline { padding: 0 11px 5px; min-height: 20px; }
-        .timeline-entry { display: grid; grid-template-columns: 34px minmax(28px, 1fr) auto; gap: 7px; align-items: center; font-size: 11px; }
-        .timeline-track { display: flex; height: 5px; overflow: hidden; background: var(--border); gap: 1px; }
+        .history-controls { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
+        .history-controls select { min-height: 29px; padding-block: 3px; font-size: 13px; max-width: 100%; }
+        .timeline { padding: 0 11px 5px; min-width: 0; max-height: 80px; overflow: auto; }
+        .timeline-entry { display: grid; grid-template-columns: 38px minmax(24px, 1fr) minmax(0, max-content); gap: 6px; align-items: center; font-size: 11px; }
+        .timeline-track { display: flex; min-width: 0; height: 5px; overflow: hidden; background: var(--border); gap: 1px; }
         .timeline-part { min-width: 0; background: var(--signal); }
-        .timeline-times { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-        #ai-log { flex: 1 1 auto; min-height: 0; max-height: none; align-content: start; padding: 0 11px; border-top: 1px solid var(--border); }
-        .log-entry { grid-template-columns: 66px minmax(0, 1fr); padding: 4px 0; line-height: 1.3; }
+        .timeline-times { color: var(--muted); max-width: 240px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+        #ai-log { display: block; min-height: 0; max-height: none; overflow: auto; padding: 0 11px; border-top: 1px solid var(--border); }
+        .log-entry { grid-template-columns: 58px minmax(0, 1fr); padding: 4px 0; line-height: 1.35; }
+        .log-entry > span { overflow-wrap: anywhere; }
         .log-entry time { font-size: 11px; }
         @media (max-width: 999px) {
             .workspace { grid-template-columns: minmax(0,1fr); }
@@ -295,7 +302,11 @@
             .stage-top, .stage-options, .stage-tools { padding-inline: 8px; }
             .stage-tools .tool-group { width: 100%; }
             .stage-tools .tool-btn { padding-inline: 6px; }
-            .timeline-entry { gap: 4px; }
+            .history { flex-basis: 218px; }
+            .timeline { max-height: 100px; }
+            .timeline-entry { grid-template-columns: 38px minmax(0,1fr); gap: 2px 6px; padding-block: 2px; }
+            .timeline-times { grid-column: 2; }
+            .bindings .stamina-hint { display: none; }
             .history-controls .small-action { min-height: 33px; }
         }
         @media (min-width: 1000px) and (min-height: 580px) {
@@ -357,7 +368,7 @@
         <section class="stage" aria-labelledby="stage-title">
             <div class="stage-top">
                 <div class="stage-heading">
-                    <h2 id="stage-title">스테이지 1 / 3</h2>
+                    <h2 id="stage-title">스테이지 1 / 5</h2>
                     <label class="map-control" for="map-preset">구역
                         <select id="map-preset"></select>
                     </label>
@@ -365,6 +376,10 @@
                 <dl class="hud">
                     <div id="hud-core-row"><dt>회수한 코어</dt><dd id="hud-cores">0 / 3</dd></div>
                     <div><dt>돌멩이</dt><dd id="hud-decoys">3</dd></div>
+                    <div class="stamina">
+                        <dt>스태미나</dt>
+                        <dd><progress id="stamina-meter" max="100" value="100" aria-label="달리기 스태미나"></progress><span id="hud-stamina">100%</span></dd>
+                    </div>
                     <div><dt id="hud-time-label">남은 시간</dt><dd id="hud-time">02:00</dd></div>
                 </dl>
             </div>
@@ -462,7 +477,7 @@
                 </div>
                 <div class="bindings" id="map-controls">
                     <span><kbd>WASD</kbd> 또는 방향키 이동</span>
-                    <span><kbd>Shift</kbd> + 이동 달리기</span>
+                    <span><kbd>Shift</kbd> + 이동 달리기 <span class="stamina-hint">· 걷거나 멈추면 회복</span></span>
                     <span><kbd>Space</kbd> 발밑에 돌멩이 놓기</span>
                     <span><kbd>R</kbd> 재시작</span>
                 </div>
@@ -591,7 +606,9 @@
         const STAGES = [
             { id: 'lab', name: '보안 연구실' },
             { id: 'courtyard', name: '통제 광장' },
-            { id: 'vault', name: '중앙 금고동' }
+            { id: 'vault', name: '중앙 금고동' },
+            { id: 'depot', name: '물류 창고' },
+            { id: 'security', name: '중앙 보안실' }
         ];
         let stageIndex = 0;
         let missionDifficulty = 'normal';
@@ -663,6 +680,8 @@
             return keys[code] || [...touchDirections.values()].some(input => input.code === code);
         }
 
+        const staminaRules = { max: 100, drain: 24, refill: 21, recoveryDelay: 0.6, resumeAt: 25 };
+
         // 플레이어 객체
         const player = {
             x: 150,
@@ -670,7 +689,10 @@
             radius: 10,
             walkSpeed: 135,
             sprintSpeed: 215,
-            isSprinting: false
+            isSprinting: false,
+            stamina: staminaRules.max,
+            recoveryWait: 0,
+            exhausted: false
         };
 
         // 소음 파동 효과 배열
@@ -963,6 +985,59 @@
             }
         }
 
+        const lateStageLayouts = {
+            vault: {
+                // Vault corridors have a loop around the patrol rooms and gaps between them.
+                walls: [[10,3,10,5],[10,7,10,10],[10,12,10,13],[19,3,19,5],[19,7,19,10],[19,12,19,13],
+                        [3,6,5,6],[7,6,9,6],[11,8,14,8],[16,8,18,8],[20,5,21,5],[23,5,27,5],
+                        [20,12,24,12],[26,12,27,12]],
+                spawn: [2,3], exit: [2,14], cores: [[8,3],[25,3],[25,14]],
+                guards: [
+                    [[14,6], [[17,6],[17,10],[12,10],[12,6]]],
+                    [[24,8], [[26,8],[26,10],[22,10],[22,7]]],
+                    [[6,10], [[5,8],[8,8],[8,11],[5,11]]]
+                ]
+            },
+            depot: {
+                // Offset racks leave cross aisles, end aisles and a service lane on both sides.
+                walls: [[6,3,6,7],[6,10,6,14],[10,3,10,6],[10,9,10,14],[14,4,14,8],[14,11,14,15],
+                        [18,3,18,6],[18,9,18,13],[22,4,22,8],[22,11,22,15],[25,6,26,6],[25,11,26,11],[27,5,27,12]],
+                spawn: [2,15], exit: [27,15], cores: [[4,4],[16,3],[28,8]],
+                guards: [
+                    [[12,8], [[12,12],[8,12],[8,8],[12,8]]],
+                    [[20,11], [[20,7],[24,7],[24,11],[20,11]]],
+                    [[16,12], [[16,6],[20,6],[20,12],[16,12]]]
+                ]
+            },
+            security: {
+                // The central archive can be entered from either side; the outer route also loops.
+                walls: [[8,4,12,4],[14,4,21,4],[8,13,15,13],[17,13,21,13],[8,5,8,7],[8,10,8,12],
+                        [21,5,21,8],[21,11,21,12],[11,7,14,7],[17,7,18,7],[11,10,13,10],[16,10,18,10],
+                        [4,6,4,11],[25,5,25,11],[5,6,7,6],[22,11,24,11],[9,8,18,8],[9,10,18,10]],
+                spawn: [2,15], exit: [27,2], cores: [[6,3],[15,9],[25,15]],
+                guards: [
+                    [[14,5], [[18,5],[18,6],[11,6],[11,5]]],
+                    [[17,12], [[12,12],[12,11],[19,11],[19,12]]],
+                    [[24,7], [[23,6],[23,9],[24,9],[24,6]]]
+                ]
+            }
+        };
+
+        function placeLateStage(layout, difficulty) {
+            for (const [left, top, right, bottom] of layout.walls) {
+                for (let r = top; r <= bottom; r++) {
+                    for (let c = left; c <= right; c++) grid[r][c] = 1;
+                }
+            }
+            setPlayerTile(...layout.spawn);
+            exitZone = { ...tileToWorld(...layout.exit), radius: 22, unlocked: false };
+            dataCores = layout.cores.map(point => ({ ...tileToWorld(...point), collected: false }));
+            const names = ['Alpha', 'Beta', 'Gamma'];
+            layout.guards.slice(0, difficulty === 'easy' ? 2 : 3).forEach(([at, path], index) => {
+                npcs.push(createNPC(index + 1, `경비 #${index + 1} (${names[index]})`, ...at, path));
+            });
+        }
+
         // 그리드 초기화 및 게임 스테이지 맵 생성
         function initMap(preset = 'lab', difficulty = 'normal') {
             canvas.width = COLS * TILE_SIZE;
@@ -1037,40 +1112,8 @@
                         [2, ROWS - 3], [wallC1 - 2, ROWS - 3], [wallC1 - 2, midR + 2], [2, midR + 2]
                     ]));
                 }
-            } else if (preset === 'vault') {
-                // 중앙 금고동 (미로형 격벽)
-                for (let c = 4; c < COLS - 4; c += 4) {
-                    for (let r = 1; r < ROWS - 3; r++) {
-                        grid[r][c] = 1;
-                    }
-                }
-                for (let c = 6; c < COLS - 4; c += 4) {
-                    for (let r = 3; r < ROWS - 1; r++) {
-                        grid[r][c] = 1;
-                    }
-                }
-
-                setPlayerTile(1, 1);
-                const exitPos = tileToWorld(1, ROWS - 2);
-                exitZone = { x: exitPos.x, y: exitPos.y, radius: 22, unlocked: false };
-
-                dataCores = [
-                    { ...tileToWorld(COLS - 2, 1), collected: false },
-                    { ...tileToWorld(midC, midR), collected: false },
-                    { ...tileToWorld(COLS - 2, ROWS - 2), collected: false }
-                ];
-
-                npcs.push(createNPC(1, '경비 #1 (Alpha)', COLS - 2, 2, [
-                    [COLS - 2, 1], [COLS - 2, ROWS - 2], [COLS - 6, ROWS - 2]
-                ]));
-                npcs.push(createNPC(2, '경비 #2 (Beta)', midC, 2, [
-                    [midC, 1], [midC, ROWS - 2], [midC - 2, ROWS - 2]
-                ]));
-                if (difficulty !== 'easy') {
-                    npcs.push(createNPC(3, '경비 #3 (Gamma)', 5, ROWS - 2, [
-                        [3, ROWS - 2], [7, ROWS - 2], [7, 2]
-                    ]));
-                }
+            } else if (lateStageLayouts[preset]) {
+                placeLateStage(lateStageLayouts[preset], difficulty);
             } else {
                 // 중앙 통제 광장 (기둥 엄폐물)
                 const pillars = [
@@ -1121,6 +1164,9 @@
             gameStats.decoysUsed = 0;
             gameStats.footstepTimer = 0;
             player.isSprinting = false;
+            player.stamina = staminaRules.max;
+            player.recoveryWait = 0;
+            player.exhausted = false;
             noises = [];
 
             // 관찰 대상 셀렉터 동기화
@@ -1381,6 +1427,16 @@
             const collectedCount = dataCores.filter(c => c.collected).length;
             setText('hud-cores', `${collectedCount} / ${dataCores.length}`);
             setText('hud-decoys', isLab() ? '무제한' : String(gameStats.decoysLeft));
+            const stamina = Math.ceil(player.stamina);
+            const staminaMeter = document.getElementById('stamina-meter');
+            if (staminaMeter.value !== stamina) staminaMeter.value = stamina;
+            staminaMeter.parentElement?.parentElement?.toggleAttribute('data-exhausted', player.exhausted);
+            setText('hud-stamina', `${stamina}%`);
+            const runButton = document.getElementById('btn-touch-run');
+            setText('btn-touch-run', player.exhausted ? '회복 중' : '달리기');
+            if (runButton.ariaLabel !== (player.exhausted ? '달리기 · 스태미나 회복 중' : '달리기')) {
+                runButton.ariaLabel = player.exhausted ? '달리기 · 스태미나 회복 중' : '달리기';
+            }
 
             const mins = Math.floor(Math.max(0, gameStats.remainingTime) / 60);
             const secs = Math.floor(Math.max(0, gameStats.remainingTime) % 60);
@@ -1475,23 +1531,39 @@
             if (keys['KeyA'] || directionHeld('ArrowLeft')) vx -= 1;
             if (keys['KeyD'] || directionHeld('ArrowRight')) vx += 1;
 
-            player.isSprinting = !!(keys['ShiftLeft'] || keys['ShiftRight'] || touchRun) && (vx !== 0 || vy !== 0);
-            const currentSpeed = player.isSprinting ? player.sprintSpeed : player.walkSpeed;
+            const wantsSprint = keys.ShiftLeft || keys.ShiftRight || touchRun;
+            const advancing = vx !== 0 || vy !== 0;
+            const canSprint = wantsSprint && advancing && !player.exhausted && player.stamina > 0;
+            const sprintSeconds = canSprint ? Math.min(dt, player.stamina / staminaRules.drain) : 0;
+            const previousX = player.x;
+            const previousY = player.y;
 
-            if (vx !== 0 || vy !== 0) {
-                const len = Math.hypot(vx, vy);
-                vx = (vx / len) * currentSpeed * dt;
-                vy = (vy / len) * currentSpeed * dt;
-                moveWithWallCollision(player, vx, vy);
+            if (advancing) {
+                const length = Math.hypot(vx, vy);
+                const pixels = sprintSeconds * player.sprintSpeed + (dt - sprintSeconds) * player.walkSpeed;
+                moveWithWallCollision(player, vx / length * pixels, vy / length * pixels);
+            }
 
-                // 달리기 시 주기적으로 발소리 소음 파동 생성
-                if (player.isSprinting) {
-                    gameStats.footstepTimer -= dt;
-                    if (gameStats.footstepTimer <= 0) {
-                        noises.push({ x: player.x, y: player.y, radius: 6, alpha: 0.75, isDecoy: false });
-                        gameStats.footstepTimer = 0.32;
-                    }
+            const moved = Math.hypot(player.x - previousX, player.y - previousY) > 1e-6;
+            player.isSprinting = moved && sprintSeconds > 0;
+            if (player.isSprinting) {
+                player.stamina = Math.max(0, player.stamina - sprintSeconds * staminaRules.drain);
+                player.recoveryWait = staminaRules.recoveryDelay;
+                if (player.stamina < 1e-7) {
+                    player.stamina = 0;
+                    player.exhausted = true;
                 }
+                gameStats.footstepTimer -= sprintSeconds;
+                if (gameStats.footstepTimer <= 0) {
+                    noises.push({ x: player.x, y: player.y, radius: 6, alpha: 0.75, isDecoy: false });
+                    gameStats.footstepTimer = 0.32;
+                }
+            } else {
+                const resting = Math.max(0, dt - player.recoveryWait);
+                player.recoveryWait = Math.max(0, player.recoveryWait - dt);
+                player.stamina = Math.min(staminaRules.max, player.stamina + resting * staminaRules.refill);
+                if (player.stamina >= staminaRules.resumeAt) player.exhausted = false;
+                gameStats.footstepTimer = 0;
             }
 
             if (isLab()) return;
