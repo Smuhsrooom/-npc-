@@ -1364,6 +1364,65 @@
             }
         }
 
+        // Indexed min-heap: one live entry per tile, with stable tie-breaking.
+        class AStarOpenSet {
+            constructor() {
+                this.heap = [];
+                this.indices = new Map();
+                this.sequence = 0;
+            }
+            get size() { return this.heap.length; }
+            values() { return this.heap.map(({ c, r, f }) => ({ c, r, f })); }
+            less(a, b) { return a.f < b.f || (a.f === b.f && a.order < b.order); }
+            swap(a, b) {
+                [this.heap[a], this.heap[b]] = [this.heap[b], this.heap[a]];
+                this.indices.set(this.heap[a].id, a);
+                this.indices.set(this.heap[b].id, b);
+            }
+            up(i) {
+                while (i > 0) {
+                    const parent = Math.floor((i - 1) / 2);
+                    if (!this.less(this.heap[i], this.heap[parent])) break;
+                    this.swap(i, parent);
+                    i = parent;
+                }
+            }
+            set(id, node) {
+                const existing = this.indices.get(id);
+                if (existing !== undefined) {
+                    // A* only updates entries when their path cost decreases.
+                    this.heap[existing].f = node.f;
+                    this.up(existing);
+                    return;
+                }
+                const i = this.heap.length;
+                this.heap.push({ ...node, id, order: this.sequence++ });
+                this.indices.set(id, i);
+                this.up(i);
+            }
+            pop() {
+                const first = this.heap[0];
+                const last = this.heap.pop();
+                this.indices.delete(first.id);
+                if (this.heap.length) {
+                    this.heap[0] = last;
+                    this.indices.set(last.id, 0);
+                    let i = 0;
+                    while (true) {
+                        let best = i;
+                        const left = 2 * i + 1;
+                        const right = left + 1;
+                        if (left < this.size && this.less(this.heap[left], this.heap[best])) best = left;
+                        if (right < this.size && this.less(this.heap[right], this.heap[best])) best = right;
+                        if (best === i) break;
+                        this.swap(i, best);
+                        i = best;
+                    }
+                }
+                return first;
+            }
+        }
+
         function computeAStar(startX, startY, goalX, goalY, npc = null) {
             const started = npc ? performance.now() : 0;
             let visited = 0;
@@ -1387,17 +1446,13 @@
                 const diagonal = Math.min(dx, dy);
                 return Math.max(dx, dy) - diagonal + diagonal * Math.SQRT2;
             };
-            const open = new Map([[startId, { ...start, f: heuristic(start.c, start.r) }]]);
+            const open = new AStarOpenSet();
+            open.set(startId, { ...start, f: heuristic(start.c, start.r) });
             const closed = [];
             const parents = new Map();
             const costs = new Map([[startId, 0]]);
             while (open.size) {
-                let current;
-                for (const entry of open) {
-                    if (!current || entry[1].f < current[1].f) current = entry;
-                }
-                const [id, { c, r }] = current;
-                open.delete(id);
+                const { id, c, r } = open.pop();
                 visited++;
                 if (id === targetId) {
                     if (npc) npc.pathDebug = { openSet: [...open.values()], closedSet: closed };
@@ -1410,7 +1465,12 @@
                         const center = tileToWorld(start.c, start.r);
                         if (npc && !canMoveStraight(npc, startX, startY, path[0])) path.unshift(center);
                     } else if (Math.hypot(startX - goalX, startY - goalY) > 0.1) {
-                        path.push({ x: goalX, y: goalY });
+                        const goal = { x: goalX, y: goalY };
+                        if (!npc || canMoveStraight(npc, startX, startY, goal)) path.push(goal);
+                        else {
+                            const center = tileToWorld(start.c, start.r);
+                            if (Math.hypot(startX - center.x, startY - center.y) > 0.1 && canMoveStraight(npc, startX, startY, center)) path.push(center);
+                        }
                     }
                     return finish(path);
                 }
@@ -1832,7 +1892,8 @@
             const recentSound = npc.lastHeard;
             const heard = recentSound && recentSound.alpha > 0.25;
             const goal = npc.state === STATES.PATROL ? npc.waypoints[npc.currentWaypointIdx] : npc.targetPos;
-            setText('stat-reason', npc.stateReason);
+            const visionPriority = vision.sees && !!candidate;
+            setText('stat-reason', visionPriority ? `${npc.stateReason} · 시야 포착으로 소음보다 추적 우선` : npc.stateReason);
             setText('stat-dist', `${vision.distance.toFixed(1)} px`);
             setText('stat-range', `${aiParams.visionRange} px`);
             setCheck('stat-range-check', vision.inRange ? '충족' : '거리 초과', vision.inRange ? 'pass' : 'fail');
@@ -1841,7 +1902,7 @@
             setCheck('stat-angle-check', `${vision.inAngle ? '충족' : '시야각 밖'} (±${aiParams.fovAngle / 2}°)`, vision.inAngle ? 'pass' : 'fail');
             setCheck('stat-wall', vision.blocked === null ? '미검사' : vision.blocked ? '차단' : '열림', vision.blocked === null ? 'idle' : vision.blocked ? 'fail' : 'pass');
             setCheck('stat-los', vision.sees ? '포착' : '미감지', vision.sees ? 'pass' : 'idle');
-            setCheck('stat-hearing', heard ? '감지' : candidate ? (vision.sees ? '시야 우선' : '감지 후보') : '미감지', heard ? 'pass' : 'idle');
+            setCheck('stat-hearing', visionPriority ? '시야 우선' : heard ? '감지' : candidate ? '감지 후보' : '미감지', !visionPriority && heard ? 'pass' : 'idle');
             setText('stat-noise', recentSound ? `${recentSound.isDecoy ? '투척' : '발소리'} ${positionLabel(recentSound)}` : '—');
             setText('stat-last-seen', positionLabel(npc.lastSeen));
             setText('stat-goal', positionLabel(goal));
